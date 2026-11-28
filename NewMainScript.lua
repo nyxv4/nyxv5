@@ -56,4 +56,8 @@ if not shared.VapeDeveloper then
 	writefile('newvape/profiles/commit.txt', commit)
 end
 
-return loadstring(downloadFile('newvape/main.lua'), 'main')()
+local Chunk, LoadError = loadstring(downloadFile('newvape/main.lua'), 'main')
+if not Chunk then
+	error(LoadError or 'Failed to load main', 0)
+end
+return Chunk()
