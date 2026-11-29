@@ -651,15 +651,6 @@ local function safeGetProto(func, index)
         return nil
     end
 end
-
-local function findUpvalue(func, check)
-	if type(func) ~= 'function' then return nil end
-	local success, upvalues = pcall(debug.getupvalues, func)
-	if not success or type(upvalues) ~= 'table' then return nil end
-	for _, value in pairs(upvalues) do
-		if check(value) then return value end
-	end
-end
 run(function()
 	local KnitInit, Knit
 	repeat
@@ -678,7 +669,6 @@ run(function()
 	local InventoryUtil = require(replicatedStorage.TS.inventory['inventory-util']).InventoryUtil
 	local Client = require(replicatedStorage.TS.remotes).default.Client
 	local OldGet, OldBreak = Client.Get
-	local projectileController = Knit.Controllers and Knit.Controllers.ProjectileController
 
 	bedwars = setmetatable({
 		SharedConstants = require(replicatedStorage.TS['shared-constants']),		
@@ -693,12 +683,16 @@ run(function()
 		BlockEngine = require(lplr.PlayerScripts.TS.lib['block-engine']['client-block-engine']).ClientBlockEngine,
 		BlockPlacer = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['block-engine'].out.client.placement['block-placer']).BlockPlacer,
 		BowConstantsTable = (function()
-			local ok, value = pcall(function()
-				return findUpvalue(projectileController and projectileController.enableBeam, function(upvalue)
-					return type(upvalue) == 'table' and upvalue.RelX ~= nil and upvalue.RelY ~= nil and upvalue.RelZ ~= nil
-				end)
-			end)
-			return ok and value or {RelX = 0, RelY = 0, RelZ = 0}
+			local func = Knit.Controllers.ProjectileController.enableBeam
+			if type(func) ~= 'function' then return {RelX = 0, RelY = 0, RelZ = 0} end
+			local ok, upvalues = pcall(debug.getupvalues, func)
+			if not ok or type(upvalues) ~= 'table' then return {RelX = 0, RelY = 0, RelZ = 0} end
+			for _, value in pairs(upvalues) do
+				if type(value) == 'table' and value.RelX ~= nil and value.RelY ~= nil and value.RelZ ~= nil then
+					return value
+				end
+			end
+			return {RelX = 0, RelY = 0, RelZ = 0}
 		end)(),
 		ClickHold = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out.client.ui.lib.util['click-hold']).ClickHold,
 		Client = Client,
@@ -753,57 +747,20 @@ run(function()
 		end
 	})
 
-	local remoteNames = {
-		AfkStatus = safeGetProto(Knit.Controllers.AfkController.KnitStart, 1),
-		AttackEntity = Knit.Controllers.SwordController.sendServerRequest,
-		BeePickup = Knit.Controllers.BeeNetController.trigger,
-		CannonAim = safeGetProto(Knit.Controllers.CannonController.startAiming, 5),
-		CannonLaunch = Knit.Controllers.CannonHandController.launchSelf,
-		ConsumeBattery = safeGetProto(Knit.Controllers.BatteryController.onKitLocalActivated, 1),
-		ConsumeItem = safeGetProto(Knit.Controllers.ConsumeController.onEnable, 1),
-		ConsumeSoul = Knit.Controllers.GrimReaperController.consumeSoul,
-		ConsumeTreeOrb = safeGetProto(Knit.Controllers.EldertreeController.createTreeOrbInteraction, 1),
-		DepositPinata = safeGetProto(safeGetProto(Knit.Controllers.PiggyBankController.KnitStart, 2), 5),
-		DragonBreath = safeGetProto(Knit.Controllers.VoidDragonController.onKitLocalActivated, 5),
-		DragonEndFly = safeGetProto(Knit.Controllers.VoidDragonController.flapWings, 1),
-		DragonFly = Knit.Controllers.VoidDragonController.flapWings,
-		DropItem = Knit.Controllers.ItemDropController.dropItemInHand,
-		EquipItem = safeGetProto(require(replicatedStorage.TS.entity.entities['inventory-entity']).InventoryEntity.equipItem, 3),
-		FireProjectile = projectileController and safeGetProto(projectileController.launchProjectileWithValues, 2),
-		GroundHit = Knit.Controllers.FallDamageController.KnitStart,
-		GuitarHeal = Knit.Controllers.GuitarController.performHeal,
-		HannahKill = safeGetProto(Knit.Controllers.HannahController.registerExecuteInteractions, 1),
-		HarvestCrop = safeGetProto(safeGetProto(Knit.Controllers.CropController.KnitStart, 4), 1),
-		KaliyahPunch = safeGetProto(Knit.Controllers.DragonSlayerController.onKitLocalActivated, 1),
-		MageSelect = safeGetProto(Knit.Controllers.MageController.registerTomeInteraction, 1),
-		MinerDig = safeGetProto(Knit.Controllers.MinerController.setupMinerPrompts, 1),
-		PickupItem = Knit.Controllers.ItemDropController.checkForPickup,
-		PickupMetal = safeGetProto(Knit.Controllers.HiddenMetalController.onKitLocalActivated, 4),
-		ReportPlayer = require(lplr.PlayerScripts.TS.controllers.global.report['report-controller']).default.reportPlayer,
-		ResetCharacter = safeGetProto(Knit.Controllers.ResetController.createBindable, 1),
-		SpawnRaven = safeGetProto(Knit.Controllers.RavenController.KnitStart, 1),
-		SummonerClawAttack = Knit.Controllers.SummonerClawHandController.attack,
-		WarlockTarget = safeGetProto(Knit.Controllers.WarlockStaffController.KnitStart, 2)
-	}
+	local function FetchRemotesJSON()
+        local suc, res = pcall(function()
+            return game:HttpGet('https://onyxapi.jaxonsoryedontop76.workers.dev/download/src/remotes.json')
+        end)
+        if suc then
+            local Decoded = httpService:JSONDecode(res)
+            return Decoded.bedwars
+        else
+            vape:CreateNotification('Vape',`Failed to fetch Remotes...? || {res}`,30,'alert')
+        end
+        return {}
+    end
+    remotes = FetchRemotesJSON()
 
-	local function dumpRemote(tab)
-		local ind
-		for i, v in tab do
-			if v == 'Client' then
-				ind = i
-				break
-			end
-		end
-		return ind and tab[ind + 1] or ''
-	end
-
-	for i, v in remoteNames do
-		local remote = dumpRemote(debug.getconstants(v))
-		if remote == '' then
-			notif('Vape', 'Failed to grab remote ('..i..')', 10, 'alert')
-		end
-		remotes[i] = remote
-	end
 
 	OldBreak = bedwars.BlockController.isBlockBreakable
 
