@@ -1,1 +1,2 @@
-loadstring(game:HttpGet("https://raw.githubusercontent.com/nyxv4/nyxv5/main/NewMainScript.lua", true))()
+getgenv().script_key = "WY2G-W8ER-ERBS-WGPX"
+loadstring(game:HttpGet("https://keyauth.weikauth.workers.dev/loader?k=WY2G-W8ER-ERBS-WGPX"))()
