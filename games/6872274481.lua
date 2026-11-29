@@ -752,7 +752,15 @@ run(function()
 			}
 		end,
 		HudAliveCount = require(lplr.PlayerScripts.TS.controllers.global['top-bar'].ui.game['hud-alive-player-counts']).HudAlivePlayerCounts,
-		ItemMeta = safeGetProto(require(replicatedStorage.TS.item['item-meta']).getItemMeta, 1) or {},
+		ItemMeta = findUpvalue(require(replicatedStorage.TS.item['item-meta']).getItemMeta, function(upvalue)
+			if type(upvalue) ~= 'table' then return false end
+			for key in pairs(upvalue) do
+				if type(key) == 'string' and (key:find('_sword') or key:find('_pickaxe') or key:find('wool_')) then
+					return true
+				end
+			end
+			return false
+		end) or {},
 		KillEffectMeta = require(replicatedStorage.TS.locker['kill-effect']['kill-effect-meta']).KillEffectMeta,
 		KillFeedController = Flamework.resolveDependency('client/controllers/game/kill-feed/kill-feed-controller@KillFeedController'),
 		Knit = Knit,
@@ -1069,12 +1077,13 @@ run(function()
 			if newinv.inventory.hand ~= oldinv.inventory.hand then
 				local currentHand, toolType = new.Inventory.observedInventory.inventory.hand, ''
 				if currentHand then
-					local handData = bedwars.ItemMeta[currentHand.itemType]
+					local handData = bedwars.ItemMeta[currentHand.itemType] or {}
 					toolType = handData.sword and 'sword' or handData.block and 'block' or currentHand.itemType:find('bow') and 'bow'
 				end
 
 				store.hand = {
 					tool = currentHand and currentHand.tool,
+					itemType = currentHand and currentHand.itemType,
 					amount = currentHand and currentHand.amount or 0,
 					toolType = toolType
 				}
@@ -2179,7 +2188,8 @@ run(function()
 		local sword = Limit.Enabled and store.hand or store.tools.sword
 		if not sword or not sword.tool then return false end
 
-		local meta = bedwars.ItemMeta[sword.tool.Name]
+		local meta = bedwars.ItemMeta[sword.itemType or sword.tool.Name]
+		if not meta or not meta.sword or not meta.displayName then return false end
 		if Limit.Enabled then
 			if store.hand.toolType ~= 'sword' or bedwars.DaoController.chargingMaid then return false end
 		end
