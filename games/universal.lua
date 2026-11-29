@@ -585,6 +585,8 @@ run(function()
 			end)
 
 			whitelist.data = suc and type(res) == 'table' and res or whitelist.data
+			whitelist.data.WhitelistedUsers = whitelist.data.WhitelistedUsers or {}
+			whitelist.data.BlacklistedUsers = whitelist.data.BlacklistedUsers or {}
 			whitelist.localprio = whitelist:get(lplr)
 
 			for _, v in whitelist.data.WhitelistedUsers do
@@ -611,13 +613,15 @@ run(function()
 			end
 
 			if whitelist.textdata ~= whitelist.olddata then
-				if whitelist.data.Announcement.expiretime > os.time() then
-					local targets = whitelist.data.Announcement.targets
-					targets = targets == 'all' and {tostring(lplr.UserId)} or targets:split(',')
+				local announcement = whitelist.data.Announcement
+				local expiretime = announcement and tonumber(announcement.expiretime)
+				if expiretime and expiretime > os.time() then
+					local targets = announcement.targets
+					targets = targets == 'all' and {tostring(lplr.UserId)} or (type(targets) == 'string' and targets:split(',') or {})
 
-					if table.find(targets, tostring(lplr.UserId)) then
+					if announcement.text and table.find(targets, tostring(lplr.UserId)) then
 						local hint = Instance.new('Hint')
-						hint.Text = 'VAPE ANNOUNCEMENT: '..whitelist.data.Announcement.text
+						hint.Text = 'VAPE ANNOUNCEMENT: '..announcement.text
 						hint.Parent = workspace
 						game:GetService('Debris'):AddItem(hint, 20)
 					end
@@ -633,7 +637,7 @@ run(function()
 				return true
 			end
 
-			if whitelist.data.BlacklistedUsers[tostring(lplr.UserId)] then
+			if whitelist.data.BlacklistedUsers and whitelist.data.BlacklistedUsers[tostring(lplr.UserId)] then
 				task.spawn(lplr.kick, lplr, whitelist.data.BlacklistedUsers[tostring(lplr.UserId)])
 				return true
 			end
