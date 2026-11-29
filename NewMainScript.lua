@@ -40,13 +40,42 @@ for _, folder in {'newvape', 'newvape/games', 'newvape/profiles', 'newvape/asset
 	end
 end
 
-if not shared.VapeDeveloper then
+local UPDATE_CHECK_INTERVAL = 300
+local function unixTime()
+	local ok, t = pcall(function()
+		return os.time()
+	end)
+	return ok and t or 0
+end
+
+local function latestCommit()
+	local cached = isfile('newvape/profiles/latest.txt') and readfile('newvape/profiles/latest.txt') or ''
+	local lastCheck = tonumber(isfile('newvape/profiles/lastcheck.txt') and readfile('newvape/profiles/lastcheck.txt') or '') or 0
+	local now = unixTime()
+	if now > 0 and #cached == 40 and cached:match('^%x+$') and now - lastCheck < UPDATE_CHECK_INTERVAL then
+		return cached
+	end
+
+	local ok, res = pcall(function()
+		return game:HttpGet('https://api.github.com/repos/nyxv4/nyxv5/commits/main', true)
+	end)
+	local commit = ok and type(res) == 'string' and res:match('"sha"%s*:%s*"(%x+)"')
+	if commit and #commit == 40 then
+		writefile('newvape/profiles/latest.txt', commit)
+		writefile('newvape/profiles/lastcheck.txt', tostring(now))
+		return commit
+	end
+
 	local _, subbed = pcall(function()
 		return game:HttpGet('https://github.com/nyxv4/nyxv5')
 	end)
-	local commit = subbed:find('currentOid')
+	commit = subbed and subbed:find('currentOid')
 	commit = commit and subbed:sub(commit + 13, commit + 52) or nil
-	commit = commit and #commit == 40 and commit or 'main'
+	return commit and #commit == 40 and commit or 'main'
+end
+
+if not shared.VapeDeveloper then
+	local commit = latestCommit()
 	if commit == 'main' or (isfile('newvape/profiles/commit.txt') and readfile('newvape/profiles/commit.txt') or '') ~= commit then
 		wipeFolder('newvape')
 		wipeFolder('newvape/games')
