@@ -643,7 +643,7 @@ end)
 entitylib.start()
 local function safeGetProto(func, index)
     if not func then return nil end
-    local success, proto = pcall(debug.getupvalue, func, index)
+    local success, proto = pcall(safeGetProto, func, index)
     if success then
         return proto
     else
@@ -682,18 +682,7 @@ run(function()
 		BlockController = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['block-engine'].out).BlockEngine,
 		BlockEngine = require(lplr.PlayerScripts.TS.lib['block-engine']['client-block-engine']).ClientBlockEngine,
 		BlockPlacer = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['block-engine'].out.client.placement['block-placer']).BlockPlacer,
-		BowConstantsTable = (function()
-			local func = Knit.Controllers.ProjectileController.enableBeam
-			if type(func) ~= 'function' then return {RelX = 0, RelY = 0, RelZ = 0} end
-			local ok, upvalues = pcall(debug.getupvalues, func)
-			if not ok or type(upvalues) ~= 'table' then return {RelX = 0, RelY = 0, RelZ = 0} end
-			for _, value in pairs(upvalues) do
-				if type(value) == 'table' and value.RelX ~= nil and value.RelY ~= nil and value.RelZ ~= nil then
-					return value
-				end
-			end
-			return {RelX = 0, RelY = 0, RelZ = 0}
-		end)(),
+		BowConstantsTable = debug.getupvalue(Knit.Controllers.ProjectileController.enableBeam, 8),
 		ClickHold = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out.client.ui.lib.util['click-hold']).ClickHold,
 		Client = Client,
 		ClientConstructor = require(replicatedStorage['rbxts_include']['node_modules']['@rbxts'].net.out.client),
