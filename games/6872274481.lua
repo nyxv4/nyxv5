@@ -2243,6 +2243,12 @@ run(function()
 		AttackRemote = bedwars.Client:Get(remotes.AttackEntity).instance
 	end)
 
+	local function refreshMissCooldown()
+		pcall(function()
+			debug.setconstant(bedwars.SwordController.attackEntity, 58, Killaura.Enabled and 'damage' or 'multiHitCheckDurationSec')
+		end)
+	end
+
 	local function getAttackData()
 		if Mouse.Enabled then
 			if not inputService:IsMouseButtonPressed(0) then return false end
@@ -2333,6 +2339,7 @@ run(function()
 					end)
 				end
 
+				refreshMissCooldown()
 				local swingCooldown = 0
 				repeat
 					local attacked, sword, meta = {}, getAttackData()
@@ -2400,7 +2407,7 @@ run(function()
 									AttackRemote:FireServer({
 										weapon = sword.tool,
 										chargedAttack = {chargeRatio = 0},
-										lastSwingServerTimeDelta = 0.5,
+										lastSwingServerTimeDelta = workspace:GetServerTimeNow() - (bedwars.SwordController.lastSwingServerTime or (workspace:GetServerTimeNow() - 0.5)),
 										entityInstance = v.Character,
 										validate = {
 											raycast = {
@@ -2411,6 +2418,7 @@ run(function()
 											selfPosition = {value = pos}
 										}
 									})
+									bedwars.SwordController.lastSwingServerTime = workspace:GetServerTimeNow()
 								end
 							end
 						end
@@ -2438,6 +2446,7 @@ run(function()
 					task.wait(1 / UpdateRate.Value)
 				until not Killaura.Enabled
 			else
+				refreshMissCooldown()
 				store.KillauraTarget = nil
 				for _, v in Boxes do
 					v.Adornee = nil
