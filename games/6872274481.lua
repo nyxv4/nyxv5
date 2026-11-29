@@ -643,13 +643,22 @@ end)
 entitylib.start()
 local function safeGetProto(func, index)
     if not func then return nil end
-    local success, proto = pcall(safeGetProto, func, index)
+    local success, proto = pcall(debug.getupvalue, func, index)
     if success then
         return proto
     else
         --warn("function:", func, "index:", index,", WM - proto") 
         return nil
     end
+end
+
+local function findUpvalue(func, check)
+	if type(func) ~= 'function' then return nil end
+	for i = 1, 64 do
+		local success, value = pcall(debug.getupvalue, func, i)
+		if not success then break end
+		if check(value) then return value end
+	end
 end
 run(function()
 	local KnitInit, Knit
@@ -669,6 +678,7 @@ run(function()
 	local InventoryUtil = require(replicatedStorage.TS.inventory['inventory-util']).InventoryUtil
 	local Client = require(replicatedStorage.TS.remotes).default.Client
 	local OldGet, OldBreak = Client.Get
+	local projectileController = Knit.Controllers and Knit.Controllers.ProjectileController
 
 	bedwars = setmetatable({
 		SharedConstants = require(replicatedStorage.TS['shared-constants']),		
@@ -682,7 +692,9 @@ run(function()
 		BlockController = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['block-engine'].out).BlockEngine,
 		BlockEngine = require(lplr.PlayerScripts.TS.lib['block-engine']['client-block-engine']).ClientBlockEngine,
 		BlockPlacer = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['block-engine'].out.client.placement['block-placer']).BlockPlacer,
-		BowConstantsTable = debug.getupvalue(Knit.Controllers.ProjectileController.enableBeam, 8),
+		BowConstantsTable = findUpvalue(projectileController and projectileController.enableBeam, function(upvalue)
+			return type(upvalue) == 'table' and upvalue.RelX ~= nil and upvalue.RelY ~= nil and upvalue.RelZ ~= nil
+		end) or {RelX = 0, RelY = 0, RelZ = 0},
 		ClickHold = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out.client.ui.lib.util['click-hold']).ClickHold,
 		Client = Client,
 		ClientConstructor = require(replicatedStorage['rbxts_include']['node_modules']['@rbxts'].net.out.client),
@@ -752,7 +764,7 @@ run(function()
 		DragonFly = Knit.Controllers.VoidDragonController.flapWings,
 		DropItem = Knit.Controllers.ItemDropController.dropItemInHand,
 		EquipItem = safeGetProto(require(replicatedStorage.TS.entity.entities['inventory-entity']).InventoryEntity.equipItem, 3),
-		FireProjectile = debug.getupvalue(Knit.Controllers.ProjectileController.launchProjectileWithValues, 2),
+		FireProjectile = projectileController and safeGetProto(projectileController.launchProjectileWithValues, 2),
 		GroundHit = Knit.Controllers.FallDamageController.KnitStart,
 		GuitarHeal = Knit.Controllers.GuitarController.performHeal,
 		HannahKill = safeGetProto(Knit.Controllers.HannahController.registerExecuteInteractions, 1),
