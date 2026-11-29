@@ -793,7 +793,8 @@ run(function()
 	end
 
 	for i, v in remoteNames do
-		local remote = dumpRemote(debug.getconstants(v))
+		local ok, constants = pcall(debug.getconstants, v)
+		local remote = ok and type(constants) == 'table' and dumpRemote(constants) or ''
 		if remote == '' then
 			notif('Vape', 'Failed to grab remote ('..i..')', 10, 'alert')
 		end
