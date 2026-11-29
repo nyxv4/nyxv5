@@ -1,0 +1,18 @@
+local Runtime = loadstring(readfile('NYX/libraries/bedwars/runtime.lua'))()
+local Controllers = loadstring(readfile('NYX/libraries/bedwars/controllers.lua'))()
+local Metadata = loadstring(readfile('NYX/libraries/bedwars/metadata.lua'))()
+local Inventory = loadstring(readfile('NYX/libraries/bedwars/inventory.lua'))()
+local Network = loadstring(readfile('NYX/libraries/bedwars/network.lua'))()
+local Blocks = loadstring(readfile('NYX/libraries/bedwars/blocks.lua'))()
+local Projectiles = loadstring(readfile('NYX/libraries/bedwars/projectiles.lua'))()
+local Kits = loadstring(readfile('NYX/libraries/bedwars/kits.lua'))()
+
+local BedWars = Runtime.new()
+BedWars.Controllers = Controllers.new(BedWars)
+BedWars.Metadata = Metadata.new(BedWars)
+BedWars.Inventory = Inventory.new(BedWars)
+BedWars.Network = Network.new(BedWars)
+BedWars.Blocks = Blocks.new(BedWars)
+BedWars.Projectiles = Projectiles.new(BedWars)
+BedWars.Kits = Kits.new(BedWars)
+return BedWars

@@ -1,9 +1,12 @@
+local license = ... or {}
+if type(license) ~= 'table' then license = {} end
+local accent = {Hue = 0.7559524, Sat = 0.5490196, Value = 1}
 local mainapi = {
 	Categories = {},
 	GUIColor = {
-		Hue = 0.46,
-		Sat = 0.96,
-		Value = 0.52
+		Hue = accent.Hue,
+		Sat = accent.Sat,
+		Value = accent.Value
 	},
 	HeldKeybinds = {},
 	Keybind = {'RightShift'},
@@ -37,7 +40,24 @@ local httpService = cloneref(game:GetService('HttpService'))
 local fontsize = Instance.new('GetTextBoundsParams')
 fontsize.Width = math.huge
 local notifications
-local assetfunction = getcustomasset
+local assetfunctions = {}
+local function addAssetFunction(candidate)
+	if type(candidate) == 'function' and not table.find(assetfunctions, candidate) then
+		table.insert(assetfunctions, candidate)
+	end
+end
+addAssetFunction(getcustomasset)
+addAssetFunction(getsynasset)
+local executorEnvironment = getgenv and getgenv() or nil
+if type(executorEnvironment) == 'table' then
+	addAssetFunction(executorEnvironment.getcustomasset)
+	addAssetFunction(executorEnvironment.getsynasset)
+end
+if type(syn) == 'table' then
+	addAssetFunction(syn.getcustomasset)
+	addAssetFunction(syn.getsynasset)
+end
+local assetfunction = assetfunctions[1]
 local getcustomasset
 local clickgui
 local scaledgui
@@ -59,25 +79,27 @@ local uipallet = {
 }
 
 local getcustomassets = {
-	['newvape/assets/old/barlogo.png'] = 'rbxasset://barlogo.png',
-	['newvape/assets/old/blatanticon.png'] = 'rbxasset://blatanticon.png',
-	['newvape/assets/old/checkbox.png'] = 'rbxasset://checkbox.png',
-	['newvape/assets/old/combaticon.png'] = 'rbxasset://combaticon.png',
-	['newvape/assets/old/friendsicon.png'] = 'rbxasset://friendsicon.png',
-	['newvape/assets/old/guiicon.png'] = 'rbxasset://guiicon.png',
-	['newvape/assets/old/info.png'] = 'rbxasset://info.png',
-	['newvape/assets/old/pin.png'] = 'rbxasset://pin.png',
-	['newvape/assets/old/profilesicon.png'] = 'rbxasset://profilesicon.png',
-	['newvape/assets/old/rendericon.png'] = 'rbxasset://rendericon.png',
-	['newvape/assets/old/search.png'] = 'rbxasset://search.png',
-	['newvape/assets/old/settingsicon.png'] = 'rbxasset://settingsicon.png',
-	['newvape/assets/old/targetinfoicon.png'] = 'rbxasset://targetinfoicon.png',
-	['newvape/assets/old/textguiicon.png'] = 'rbxasset://textguiicon.png',
-	['newvape/assets/old/textv4.png'] = 'rbxasset://textv4.png',
-	['newvape/assets/old/textvape.png'] = 'rbxasset://textvape.png',
-	['newvape/assets/old/utilityicon.png'] = 'rbxasset://utilityicon.png',
-	['newvape/assets/old/vape.png'] = 'rbxassetid://14373395239',
-	['newvape/assets/old/worldicon.png'] = 'rbxasset://worldicon.png'
+	['NYX/assets/old/barlogo.png'] = 'rbxasset://barlogo.png',
+	['NYX/assets/old/blatanticon.png'] = 'rbxasset://blatanticon.png',
+	['NYX/assets/old/checkbox.png'] = 'rbxasset://checkbox.png',
+	['NYX/assets/old/combaticon.png'] = 'rbxasset://combaticon.png',
+	['NYX/assets/old/friendsicon.png'] = 'rbxasset://friendsicon.png',
+	['NYX/assets/old/guiicon.png'] = 'rbxasset://guiicon.png',
+	['NYX/assets/old/info.png'] = 'rbxasset://info.png',
+	['NYX/assets/old/pin.png'] = 'rbxasset://pin.png',
+	['NYX/assets/old/profilesicon.png'] = 'rbxasset://profilesicon.png',
+	['NYX/assets/old/rendericon.png'] = 'rbxasset://rendericon.png',
+	['NYX/assets/old/search.png'] = 'rbxasset://search.png',
+	['NYX/assets/old/settingsicon.png'] = 'rbxasset://settingsicon.png',
+	['NYX/assets/old/targetinfoicon.png'] = 'rbxasset://targetinfoicon.png',
+	['NYX/assets/old/textguiicon.png'] = 'rbxasset://textguiicon.png',
+	['NYX/assets/old/textv4.png'] = 'rbxasset://textv4.png',
+	['NYX/assets/old/textvape.png'] = 'rbxasset://textvape.png',
+	['NYX/assets/old/utilityicon.png'] = 'rbxasset://utilityicon.png',
+	['NYX/assets/old/vape.png'] = 'rbxassetid://14373395239',
+	['NYX/assets/old/worldicon.png'] = 'rbxasset://worldicon.png',
+	['NYX/assets/new/guivape.png'] = 'rbxassetid://14657521312',
+	['NYX/assets/new/guiv4.png'] = 'rbxassetid://14368322199'
 }
 
 local isfile = isfile or function(file)
@@ -85,6 +107,53 @@ local isfile = isfile or function(file)
 		return readfile(file)
 	end)
 	return suc and res ~= nil and res ~= ''
+end
+
+local configapi = {}
+configapi.Accents = {
+	Path = 'NYX/profiles/accent.txt',
+	Stamp = table.concat({
+		math.round(accent.Hue * 1000),
+		math.round(accent.Sat * 1000),
+		math.round(accent.Value * 1000)
+	}, ','),
+	Retired = {Hue = 0.46, Sat = 0.96, Value = 0.52, Notch = 4}
+}
+configapi.Accents.Done = isfile(configapi.Accents.Path) and (function()
+	local suc, res = pcall(readfile, configapi.Accents.Path)
+	return suc and type(res) == 'string' and res:gsub('%s+', '') == configapi.Accents.Stamp
+end)() or false
+configapi.Accents.Stamped = configapi.Accents.Done
+
+function configapi.Accents.Mark()
+	if configapi.Accents.Stamped then return end
+	configapi.Accents.Stamped = true
+	pcall(writefile, configapi.Accents.Path, configapi.Accents.Stamp)
+end
+function configapi.Accents.IsRetired(saved)
+	local retired = configapi.Accents.Retired
+	if type(saved) ~= 'table' or saved.Rainbow or saved.CustomColor then return false end
+	if saved.Notch and saved.Notch ~= retired.Notch then return false end
+	if type(saved.Hue) ~= 'number' or type(saved.Sat) ~= 'number' or type(saved.Value) ~= 'number' then
+		return saved.Notch == retired.Notch
+	end
+	return math.abs(saved.Hue - retired.Hue) < 0.02
+		and math.abs(saved.Sat - retired.Sat) < 0.02
+		and math.abs(saved.Value - retired.Value) < 0.02
+end
+function configapi.Accents.Defaulted(optionsettings)
+	return (optionsettings.DefaultHue or accent.Hue) == accent.Hue
+		and (optionsettings.DefaultSat or accent.Sat) == accent.Sat
+		and (optionsettings.DefaultValue or accent.Value) == accent.Value
+end
+function configapi.Accents.Apply(saved, defaulted)
+	if configapi.Accents.Done or defaulted == false or not configapi.Accents.IsRetired(saved) then return saved end
+	local migrated = table.clone(saved)
+	migrated.Hue, migrated.Sat, migrated.Value = accent.Hue, accent.Sat, accent.Value
+	if migrated.Notch then
+		migrated.Notch = accent.Notch
+	end
+	return migrated
 end
 
 local getfontsize = function(text, size, font)
@@ -217,26 +286,74 @@ local function createMobileButton(buttonapi, position)
 	buttonapi.Bind = {Button = button}
 end
 
+local function installedSourceRef()
+	local sharedRef = type(shared.NYXPublicRef) == 'string' and shared.NYXPublicRef:gsub('%s+', '') or ''
+	if sharedRef ~= '' then return sharedRef end
+	local commit = isfile('NYX/profiles/commit.txt') and readfile('NYX/profiles/commit.txt'):gsub('%s+', '') or ''
+	return commit ~= '' and commit or 'main'
+end
+
+local function remoteSourceUrl(path)
+	return shared.NYXBase..installedSourceRef()..'/'..
+		select(1, path:gsub('^NYX/', ''))
+end
+
+local function validDownloadedFile(path, body)
+	if type(body) ~= 'string' or #body < 8 then return false end
+	local head = body:sub(1, 300):lower()
+	if head:find('^%s*404') or head:find('^%s*429') or head:find('^%s*5%d%d:') or head:find('<!doctype html') or head:find('<html') then return false end
+	if path:lower():sub(-4) == '.png' then return body:sub(1, 8) == '\137PNG\r\n\26\n' end
+	return true
+end
+
+local function ensureDownloadFolder(path)
+	local parent = path:gsub('\\', '/'):match('^(.*)/[^/]+$')
+	if not parent then return end
+	local built = ''
+	for segment in parent:gmatch('[^/]+') do
+		built = built == '' and segment or built..'/'..segment
+		if not isfolder(built) then pcall(makefolder, built) end
+	end
+end
+
 local function downloadFile(path, func)
-	if not isfile(path) then
+	local exists = isfile(path)
+	if exists then
+		local ok, cached = pcall(readfile, path)
+		if not ok or not validDownloadedFile(path, cached) then
+			if delfile then pcall(delfile, path) else pcall(writefile, path, '') end
+			exists = false
+		end
+	end
+	if not exists then
 		createDownloader(path)
 		local suc, res = pcall(function()
-			return game:HttpGet('https://raw.githubusercontent.com/nyxv4/nyxv5/'..readfile('newvape/profiles/commit.txt')..'/'..select(1, path:gsub('newvape/', '')), true)
+			if type(shared.NYXFetchSource) == 'function' then return shared.NYXFetchSource(path, installedSourceRef()) end
+			return game:HttpGet(remoteSourceUrl(path), true)
 		end)
-		if not suc or res == '404: Not Found' then
-			error(res)
-		end
-		if path:find('%.lua') then
-			res = '--This watermark is used to delete the file if its cached, remove it to make the file persist after vape updates.\n'..res
-		end
+		if not suc then error(res) end
+		if not validDownloadedFile(path, res) then error('Invalid GitLab response while downloading '..path, 0) end
+		if path:sub(-4) == '.lua' then res = '--This watermark is used to delete the file if its cached, remove it to make the file persist after vape updates.\n'..res end
+		ensureDownloadFolder(path)
 		writefile(path, res)
+		local readOk, cached = pcall(readfile, path)
+		if not readOk or not validDownloadedFile(path, cached) then
+			error('Cached asset/source verification failed for '..path, 0)
+		end
 	end
 	return (func or readfile)(path)
 end
 
-getcustomasset = not inputService.TouchEnabled and assetfunction and function(path)
-	return downloadFile(path, assetfunction)
-end or function(path)
+getcustomasset = function(path)
+	local downloaded, downloadError = pcall(downloadFile, path)
+	if downloaded then
+		for _, registerAsset in assetfunctions do
+			local success, result = pcall(registerAsset, path)
+			if success and type(result) == 'string' and result ~= '' then return result end
+		end
+	else
+		warn('[NYX] Failed to cache asset '..tostring(path)..': '..tostring(downloadError))
+	end
 	return getcustomassets[path] or ''
 end
 
@@ -310,7 +427,7 @@ local function removeTags(str)
 end
 
 do
-	local res = isfile('newvape/profiles/color.txt') and loadJson('newvape/profiles/color.txt')
+	local res = isfile('NYX/profiles/color.txt') and loadJson('NYX/profiles/color.txt')
 	if res then
 		uipallet.Main = res.Main and Color3.fromRGB(unpack(res.Main)) or uipallet.Main
 		uipallet.Text = res.Text and Color3.fromRGB(unpack(res.Text)) or uipallet.Text
@@ -434,9 +551,9 @@ components = {
 	ColorSlider = function(optionsettings, children, api)
 		local optionapi = {
 			Type = 'ColorSlider',
-			Hue = optionsettings.DefaultHue or 0.44,
-			Sat = optionsettings.DefaultSat or 1,
-			Value = optionsettings.DefaultValue or 1,
+			Hue = optionsettings.DefaultHue or accent.Hue,
+			Sat = optionsettings.DefaultSat or accent.Sat,
+			Value = optionsettings.DefaultValue or accent.Value,
 			Opacity = optionsettings.DefaultOpacity or 1,
 			Rainbow = false,
 			Index = 0
@@ -577,7 +694,7 @@ components = {
 		expand.Size = UDim2.fromOffset(9, 5)
 		expand.Position = UDim2.fromOffset(4, 4)
 		expand.BackgroundTransparency = 1
-		expand.Image = getcustomasset('newvape/assets/new/expandicon.png')
+		expand.Image = getcustomasset('NYX/assets/new/expandicon.png')
 		expand.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		expand.Parent = expandbutton
 		local rainbow = Instance.new('TextButton')
@@ -621,6 +738,7 @@ components = {
 		end
 		
 		function optionapi:Load(tab)
+			tab = configapi.Accents.Apply(tab, configapi.Accents.Defaulted(optionsettings))
 			if tab.Rainbow ~= self.Rainbow then
 				self:Toggle()
 			end
@@ -885,6 +1003,213 @@ components = {
 		api.Options[optionsettings.Name] = optionapi
 		
 		return optionapi
+	end,
+	MultiDropdown = function(optionsettings, children, api)
+		local optionapi = {Type = 'MultiDropdown', Value = {}, List = optionsettings.List or {}}
+		local userFunction = optionsettings.Function or function() end
+		local inner, ready
+		local function sync(fire)
+			local new = {}
+			for _, v in optionapi.List do
+				if table.find(inner.ListEnabled, v) then
+					table.insert(new, v)
+				end
+			end
+			optionapi.Value = new
+			optionapi.ListEnabled = new
+			if fire then
+				userFunction(new)
+			end
+		end
+		inner = components.TextList({
+			Name = optionsettings.Name,
+			Darker = optionsettings.Darker,
+			Visible = optionsettings.Visible,
+			Tooltip = optionsettings.Tooltip,
+			Function = function()
+				if ready then
+					sync(true)
+				end
+			end
+		}, children, api)
+		local function apply(list)
+			inner.List = table.clone(optionapi.List)
+			inner.ListEnabled = {}
+			for _, v in optionapi.List do
+				if table.find(list, v) then
+					table.insert(inner.ListEnabled, v)
+				end
+			end
+			inner:ChangeValue()
+		end
+		apply(optionsettings.Default or {})
+		sync(false)
+		ready = true
+
+		function optionapi:Save(tab)
+			tab[optionsettings.Name] = {Selected = table.clone(self.Value)}
+		end
+		function optionapi:Load(tab)
+			if type(tab) == 'table' and type(tab.Selected) == 'table' then
+				self:SetValue(tab.Selected)
+			end
+		end
+		function optionapi:SetValue(list)
+			ready = false
+			apply(type(list) == 'table' and list or {})
+			ready = true
+			sync(true)
+		end
+		function optionapi:Has(name)
+			return table.find(self.Value, name) ~= nil
+		end
+		function optionapi:Toggle(name)
+			local list = table.clone(self.Value)
+			local ind = table.find(list, name)
+			if ind then
+				table.remove(list, ind)
+			else
+				table.insert(list, name)
+			end
+			self:SetValue(list)
+		end
+		function optionapi:Change(list)
+			self.List = list or {}
+			self:SetValue(self.Value)
+		end
+
+		optionapi.Object = inner.Object
+		api.Options[optionsettings.Name] = optionapi
+		return optionapi
+	end,
+	ItemPicker = function(optionsettings, children, api)
+		local optionapi = {Type = 'ItemPicker', Value = {}, Items = optionsettings.Items or {}}
+		local userFunction = optionsettings.Function or function() end
+		local inner, ready
+		local function names()
+			local list = {}
+			for _, v in optionapi.Items do
+				table.insert(list, type(v) == 'table' and v.Name or v)
+			end
+			return list
+		end
+		local function sync(fire)
+			local new = {}
+			for _, v in inner.ListEnabled do
+				if not table.find(new, v) then
+					table.insert(new, v)
+				end
+			end
+			if not optionsettings.Multi and #new > 1 then
+				local last = new[#new]
+				new = {last}
+				ready = false
+				inner.ListEnabled = {last}
+				inner:ChangeValue()
+				ready = true
+			end
+			optionapi.Value = new
+			optionapi.ListEnabled = new
+			if fire then
+				userFunction(new)
+			end
+		end
+		inner = components.TextList({
+			Name = optionsettings.Name,
+			Darker = optionsettings.Darker,
+			Visible = optionsettings.Visible,
+			Tooltip = optionsettings.Tooltip,
+			Function = function()
+				if ready then
+					sync(true)
+				end
+			end
+		}, children, api)
+		local function apply(list)
+			inner.List = names()
+			for _, v in list do
+				if not table.find(inner.List, v) then
+					table.insert(inner.List, v)
+				end
+			end
+			inner.ListEnabled = table.clone(list)
+			inner:ChangeValue()
+		end
+		apply(optionsettings.Default or {})
+		sync(false)
+		ready = true
+
+		function optionapi:Save(tab)
+			tab[optionsettings.Name] = {Items = table.clone(self.Value)}
+		end
+		function optionapi:Load(tab)
+			if type(tab) == 'table' and type(tab.Items) == 'table' then
+				self:SetValue(tab.Items)
+			end
+		end
+		function optionapi:SetValue(list)
+			ready = false
+			apply(type(list) == 'table' and list or {})
+			ready = true
+			sync(true)
+		end
+		function optionapi:Has(name)
+			return table.find(self.Value, name) ~= nil
+		end
+		function optionapi:Change(items)
+			self.Items = items or {}
+			ready = false
+			apply(self.Value)
+			ready = true
+		end
+
+		optionapi.Object = inner.Object
+		api.Options[optionsettings.Name] = optionapi
+		return optionapi
+	end,
+	Group = function(optionsettings, children, api)
+		local groupapi
+		local userFunction = optionsettings.Function
+		local members = {}
+
+		local function refreshMembers()
+			if not groupapi or not groupapi.Object then return end
+			local shown = groupapi.Enabled and groupapi.Object.Visible
+			for _, member in members do
+				if member.Option.Object then
+					member.Option.Object.Visible = shown and member.Own ~= false
+				end
+			end
+		end
+
+		optionsettings.Function = function(open, ...)
+			refreshMembers()
+			if userFunction then
+				return userFunction(open, ...)
+			end
+		end
+		groupapi = components.Toggle(optionsettings, children, api)
+		groupapi.Type = 'Group'
+		groupapi.Members = {}
+		groupapi.Object:GetPropertyChangedSignal('Visible'):Connect(refreshMembers)
+
+		for name, component in components do
+			groupapi['Create'..name] = function(_, settings)
+				settings = settings or {}
+				if settings.Darker == nil then
+					settings.Darker = true
+				end
+				local own = settings.Visible
+				settings.Visible = nil
+				local option = component(settings, children, api)
+				table.insert(members, {Option = option, Own = own})
+				table.insert(groupapi.Members, option)
+				refreshMembers()
+				return option
+			end
+		end
+
+		return groupapi
 	end,
 	Font = function(optionsettings, children, api)
 		local fonts = {
@@ -1215,7 +1540,7 @@ components = {
 			Window = {Visible = false},
 			Index = getTableSize(api.Options)
 		}
-		optionsettings.Color = optionsettings.Color or Color3.fromRGB(5, 134, 105)
+		optionsettings.Color = optionsettings.Color or Color3.fromRGB(190, 115, 255)
 		
 		local textlist = Instance.new('TextButton')
 		textlist.Name = optionsettings.Name..'TextList'
@@ -1344,7 +1669,7 @@ components = {
 				local objectdotin = Instance.new('ImageLabel')
 				objectdotin.Size = UDim2.fromScale(1, 1)
 				objectdotin.BackgroundTransparency = 1
-				objectdotin.Image = getcustomasset('newvape/assets/old/checkbox.png')
+				objectdotin.Image = getcustomasset('NYX/assets/old/checkbox.png')
 				objectdotin.ImageColor3 = uipallet.Text
 				objectdotin.Parent = objectdot
 				local objecttitle = Instance.new('TextLabel')
@@ -1593,7 +1918,7 @@ components = {
 		arrow.Size = UDim2.fromOffset(12, 6)
 		arrow.Position = UDim2.new(1, -56, 0, 10)
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getcustomasset('newvape/assets/new/rangearrow.png')
+		arrow.Image = getcustomasset('NYX/assets/new/rangearrow.png')
 		arrow.ImageColor3 = color.Light(uipallet.Main, 0.14)
 		arrow.Parent = slider
 		optionsettings.Function = optionsettings.Function or function() end
@@ -1784,7 +2109,7 @@ function mainapi:CreateBar()
 	logo.Size = UDim2.fromOffset(92, 25)
 	logo.Position = UDim2.fromOffset(11, 8)
 	logo.BackgroundTransparency = 1
-	logo.Image = getcustomasset('newvape/assets/old/barlogo.png')
+	logo.Image = getcustomasset('NYX/assets/old/barlogo.png')
 	logo.ImageColor3 = uipallet.Text
 	logo.Parent = bar
 	local settingsbutton = Instance.new('TextButton')
@@ -1800,7 +2125,7 @@ function mainapi:CreateBar()
 	settingsicon.Size = UDim2.fromOffset(26, 26)
 	settingsicon.Position = UDim2.fromOffset(4, 4)
 	settingsicon.BackgroundTransparency = 1
-	settingsicon.Image = getcustomasset('newvape/assets/old/settingsicon.png')
+	settingsicon.Image = getcustomasset('NYX/assets/old/settingsicon.png')
 	settingsicon.ImageColor3 = uipallet.Text
 	settingsicon.Parent = settingsbutton
 	local children = Instance.new('Frame')
@@ -1817,7 +2142,7 @@ function mainapi:CreateBar()
 	local searchbutton = settingsbutton:Clone()
 	searchbutton.Position = UDim2.fromOffset(144, 4)
 	searchbutton.Parent = bar
-	searchbutton.ImageLabel.Image = getcustomasset('newvape/assets/old/search.png')
+	searchbutton.ImageLabel.Image = getcustomasset('NYX/assets/old/search.png')
 
 	function categoryapi:CreateBind()
 		local optionapi = {}
@@ -2169,9 +2494,12 @@ function mainapi:CreateCategory(categorysettings)
 		for _, sort in sorting do
 			table.sort(sort)
 			for i, v in sort do
-				mainapi.Modules[v].Index = i
-				mainapi.Modules[v].Object.LayoutOrder = i
-				mainapi.Modules[v].Children.LayoutOrder = i
+				local module = mainapi.Modules[v]
+				module.Index = i
+				module.Object.LayoutOrder = i * 2
+				if module.Children then
+					module.Children.LayoutOrder = (i * 2) + 1
+				end
 			end
 		end
 
@@ -2358,7 +2686,7 @@ function mainapi:CreateLegit(categorysettings)
 			moduleholder.Parent = scaledgui
 			makeDraggable(moduleholder, window)
 			local objectstroke = Instance.new('UIStroke')
-			objectstroke.Color = Color3.fromRGB(5, 134, 105)
+			objectstroke.Color = Color3.fromRGB(190, 115, 255)
 			objectstroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			objectstroke.Thickness = 0
 			objectstroke.Parent = moduleholder
@@ -2557,7 +2885,7 @@ function mainapi:CreateOverlay(categorysettings)
 	pin.Position = UDim2.new(1, -23, 0, 11)
 	pin.BackgroundTransparency = 1
 	pin.AutoButtonColor = false
-	pin.Image = getcustomasset('newvape/assets/old/pin.png')
+	pin.Image = getcustomasset('NYX/assets/old/pin.png')
 	pin.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 	pin.Parent = window
 	local customchildren = Instance.new('Frame')
@@ -2749,8 +3077,8 @@ function mainapi:CreateCategoryList(categorysettings)
 				if ind then
 					if val ~= 'default' then
 						table.remove(mainapi.Profiles, ind)
-						if isfile('newvape/profiles/'..val..mainapi.Place..'.txt') and delfile then
-							delfile('newvape/profiles/'..val..mainapi.Place..'.txt')
+						if isfile('NYX/profiles/'..val..mainapi.Place..'.txt') and delfile then
+							delfile('NYX/profiles/'..val..mainapi.Place..'.txt')
 						end
 					end
 				else
@@ -2876,7 +3204,7 @@ function mainapi:CreateCategoryList(categorysettings)
 				local objectdotin = Instance.new('ImageLabel')
 				objectdotin.Size = UDim2.fromScale(1, 1)
 				objectdotin.BackgroundTransparency = 1
-				objectdotin.Image = getcustomasset('newvape/assets/old/checkbox.png')
+				objectdotin.Image = getcustomasset('NYX/assets/old/checkbox.png')
 				objectdotin.ImageColor3 = uipallet.Text
 				objectdotin.Parent = objectdot
 				local objecttitle = Instance.new('TextLabel')
@@ -3015,7 +3343,7 @@ function mainapi:CreateNotification(title, text, duration, type)
 		iconshadow.Position = UDim2.fromOffset(1, 3)
 		iconshadow.ZIndex = 5
 		iconshadow.BackgroundTransparency = 1
-		iconshadow.Image = getcustomasset('newvape/assets/old/info.png')
+		iconshadow.Image = getcustomasset('NYX/assets/old/info.png')
 		iconshadow.ImageColor3 = Color3.new()
 		iconshadow.ImageTransparency = 0.5
 		iconshadow.Parent = notification
@@ -3085,16 +3413,16 @@ end
 
 function mainapi:Load(skipgui, profile)
 	if not skipgui then
-		self.GUIColor:SetValue(nil, nil, nil, 4)
+		self.GUIColor:SetValue(accent.Hue, accent.Sat, accent.Value)
 	end
 	local guidata = {}
 	local savecheck = true
 
-	if isfile('newvape/profiles/'..game.GameId..'.gui.txt') then
-		guidata = loadJson('newvape/profiles/'..game.GameId..'.gui.txt')
+	if isfile('NYX/profiles/'..game.GameId..'.gui.txt') then
+		guidata = loadJson('NYX/profiles/'..game.GameId..'.gui.txt')
 		if not guidata then
 			guidata = {Categories = {}}
-			self:CreateNotification('Vape', 'Failed to load GUI settings.', 10, 'alert')
+			self:CreateNotification('NYX', 'Failed to load GUI settings.', 10, 'alert')
 			savecheck = false
 		end
 
@@ -3106,8 +3434,10 @@ function mainapi:Load(skipgui, profile)
 				if object.Options and v.Options then
 					self:LoadOptions(object, v.Options)
 				end
-				if v.Enabled then
+				if v.Enabled and object.Button and object.Button.Toggle then
 					object.Button:Toggle()
+				elseif v.Enabled and object.Object then
+					object.Object.Visible = true
 				end
 				if v.Pinned then
 					object:Pin()
@@ -3134,15 +3464,18 @@ function mainapi:Load(skipgui, profile)
 	}}
 	self.Categories.Profiles:ChangeValue()
 
-	if isfile('newvape/profiles/'..self.Profile..self.Place..'.txt') then
-		local savedata = loadJson('newvape/profiles/'..self.Profile..self.Place..'.txt')
+	local profilePath = 'NYX/configs/'..self.Profile..self.Place..'.json'
+	if not isfile(profilePath) then profilePath = 'NYX/profiles/'..self.Profile..self.Place..'.txt' end
+
+	if isfile(profilePath) then
+		local savedata = loadJson(profilePath)
 		if not savedata then
 			savedata = {
 				Categories = {},
 				Modules = {},
 				Legit = {}
 			}
-			self:CreateNotification('Vape', 'Failed to load '..self.Profile..' profile.', 10, 'alert')
+			self:CreateNotification('NYX', 'Failed to load '..self.Profile..' profile.', 10, 'alert')
 			savecheck = false
 		end
 
@@ -3158,7 +3491,7 @@ function mainapi:Load(skipgui, profile)
 			if v.Expanded ~= nil and v.Expanded ~= object.Expanded then
 				object:Expand()
 			end
-			if object.Button and (v.Enabled or false) ~= object.Button.Enabled then
+			if object.Button and object.Button.Toggle and (v.Enabled or false) ~= object.Button.Enabled then
 				object.Button:Toggle()
 			end
 			if v.List and (#object.List > 0 or #v.List > 0) then
@@ -3209,6 +3542,10 @@ function mainapi:Load(skipgui, profile)
 	end
 	self.Loaded = savecheck
 	self.Categories.TopBar.Options.Bind:SetBind(self.Keybind)
+	if savecheck and not configapi.Accents.Done then
+		self:Save()
+		configapi.Accents.Mark()
+	end
 
 	if inputService.TouchEnabled and #self.Keybind == 1 and self.Keybind[1] == 'RightShift' then
 		local button = Instance.new('TextButton')
@@ -3221,7 +3558,7 @@ function mainapi:Load(skipgui, profile)
 		image.Size = UDim2.fromOffset(26, 26)
 		image.Position = UDim2.fromOffset(3, 3)
 		image.BackgroundTransparency = 1
-		image.Image = getcustomasset('newvape/assets/old/vape.png')
+		image.Image = getcustomasset('NYX/assets/old/vape.png')
 		image.Parent = button
 		self.VapeButton = button
 		button.MouseButton1Click:Connect(function()
@@ -3314,8 +3651,9 @@ function mainapi:Save(newprofile)
 		}
 	end
 
-	writefile('newvape/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
-	writefile('newvape/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
+	writefile('NYX/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
+	writefile('NYX/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
+	writefile('NYX/configs/'..self.Profile..self.Place..'.json', httpService:JSONEncode(savedata))
 end
 
 function mainapi:SaveOptions(object, savedoptions)
@@ -3326,6 +3664,166 @@ function mainapi:SaveOptions(object, savedoptions)
 		v:Save(savedoptions)
 	end
 	return savedoptions
+end
+local claimedGlobals = {
+	'vape',
+	'vapeEvents',
+	'store',
+	'bedwars',
+	'remotes',
+	'getPlacedBlock',
+	'getSpeed',
+	'getHotbar',
+	'hotbarSwitch',
+	'switchItem',
+	'RealLifeBedWars',
+	'Backtrack',
+	'FakeLag',
+	'EntityAnalyser',
+	'texturepack',
+	'used_init',
+	'_aeroTierReady',
+	'getAeroTier',
+	'IsLongJumping',
+	'LongJumpFireballThrown',
+	'ProjectileAuraFiringLock',
+	'ItemOwner',
+	'NYXLoadingScreen',
+	'NYXSetLoadingStatus',
+	'NYXCloseLoadingScreen'
+}
+local claimedShared = {
+	'vape',
+	'vapereload',
+	'VapeIndependent',
+	'updated',
+	'bindable',
+	'gg',
+	'ACMODVIEWENABLED',
+	'RealLifeBedWars',
+	'vapeserverhoplist',
+	'vapeserverhopprevious',
+	'vapesessioninfo',
+	'MATCH_CONTROLLER_GETPLAYERPARTY_REVERT',
+	'PERMISSION_CONTROLLER_HASANYPERMISSIONS_REVERT'
+}
+local function destroyOwnedScreens()
+	local roots = {}
+	if gethui then
+		local ok, res = pcall(gethui)
+		if ok and res then table.insert(roots, res) end
+	end
+	pcall(function()
+		table.insert(roots, cloneref(game:GetService('CoreGui')))
+	end)
+	pcall(function()
+		table.insert(roots, cloneref(game:GetService('Players')).LocalPlayer:FindFirstChildOfClass('PlayerGui'))
+	end)
+	for _, root in roots do
+		if not root then continue end
+		pcall(function()
+			for _, child in root:GetChildren() do
+				if child:IsA('ScreenGui') and (child:GetAttribute('NYX') or child.Name == 'NYXLoading') then
+					child:Destroy()
+				end
+			end
+		end)
+	end
+end
+
+local function releaseGlobals()
+	local genv = getgenv and getgenv() or nil
+	for _, name in claimedGlobals do
+		if genv then
+			pcall(function()
+				genv[name] = nil
+			end)
+		end
+		pcall(function()
+			_G[name] = nil
+		end)
+	end
+	for _, name in claimedShared do
+		pcall(function()
+			shared[name] = nil
+		end)
+	end
+	destroyOwnedScreens()
+end
+
+function mainapi:DownloadRepoConfigs()
+	if self.DownloadingConfigs then return end
+	self.DownloadingConfigs = true
+	local function finish(text, kind)
+		self.DownloadingConfigs = false
+		self:CreateNotification('NYX', text, 8, kind)
+	end
+
+	task.spawn(function()
+		self:CreateNotification('NYX', 'Downloading configs from the repo...', 4, 'info')
+		local base = shared.NYXBase..(isfile('NYX/profiles/commit.txt') and readfile('NYX/profiles/commit.txt') or 'main')..'/configs/'
+		local ok, body = pcall(function()
+			return game:HttpGet(base..'presets.json', true)
+		end)
+		if not ok or type(body) ~= 'string' or body == '404: Not Found' then
+			return finish('Could not reach the repo to list configs', 'alert')
+		end
+		local listed = select(2, pcall(function()
+			return httpService:JSONDecode(body)
+		end))
+		if type(listed) ~= 'table' or type(listed.presets) ~= 'table' or #listed.presets == 0 then
+			return finish('The repo has no configs published yet', 'alert')
+		end
+
+		local guipath = 'NYX/profiles/'..game.GameId..'.gui.txt'
+		local guidata = isfile(guipath) and loadJson(guipath) or {}
+		if type(guidata) ~= 'table' then guidata = {} end
+		guidata.Profiles = guidata.Profiles or self.Profiles or {{Name = 'default', Bind = {}}}
+
+		local added = 0
+		for _, preset in listed.presets do
+			local suc, wrapper = pcall(function()
+				return httpService:JSONDecode(game:HttpGet(base..tostring(preset.file), true))
+			end)
+			if not suc or type(wrapper) ~= 'table' then continue end
+			local name = tostring(preset.name or wrapper.name or ''):gsub('[\\/:*?"<>|]', '-'):gsub('^%s*(.-)%s*$', '%1')
+			if name == '' then continue end
+			local config = wrapper.config
+			if type(config) == 'table' then
+				config = httpService:JSONEncode(config)
+			end
+			if type(config) ~= 'string' or config == '' then continue end
+			pcall(writefile, 'NYX/configs/'..name..self.Place..'.json', config)
+			pcall(writefile, 'NYX/profiles/'..name..self.Place..'.txt', config)
+			local listedAlready = false
+			for _, profile in guidata.Profiles do
+				if profile.Name == name then
+					listedAlready = true
+					break
+				end
+			end
+			if not listedAlready then
+				table.insert(guidata.Profiles, {Name = name, Bind = {}})
+			end
+			added += 1
+		end
+
+		if added <= 0 then
+			return finish('Could not download any of the repo configs', 'alert')
+		end
+
+		pcall(writefile, guipath, httpService:JSONEncode(guidata))
+		self.Profiles = guidata.Profiles
+		pcall(function()
+			local profiles = self.Categories.Profiles
+			if profiles.ChangeValue then
+				profiles:ChangeValue()
+			elseif profiles.Update then
+				profiles:Update()
+			end
+		end)
+		finish(added..' config'..(added == 1 and '' or 's')..' ready in Profiles, pick one to load it', 'info')
+	end)
 end
 
 function mainapi:Uninject()
@@ -3365,10 +3863,12 @@ function mainapi:Uninject()
 	shared.vape = nil
 	shared.vapereload = nil
 	shared.VapeIndependent = nil
+	releaseGlobals()
 end
 
 gui = Instance.new('ScreenGui')
 gui.Name = randomString()
+gui:SetAttribute('NYX', true)
 gui.DisplayOrder = 9999999
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 gui.IgnoreGuiInset = true
@@ -3464,52 +3964,54 @@ end))
 
 mainapi:CreateCategory({
 	Name = 'GUI',
-	Icon = getcustomasset('newvape/assets/old/guiicon.png')
+	Icon = getcustomasset('NYX/assets/old/guiicon.png')
 })
 local combat = mainapi:CreateCategory({
 	Name = 'Combat',
-	Icon = getcustomasset('newvape/assets/old/combaticon.png')
+	Icon = getcustomasset('NYX/assets/old/combaticon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Blatant',
-	Icon = getcustomasset('newvape/assets/old/blatanticon.png'),
+	Icon = getcustomasset('NYX/assets/old/blatanticon.png'),
 	WindowSize = 164
 })
 mainapi:CreateCategory({
 	Name = 'Render',
-	Icon = getcustomasset('newvape/assets/old/rendericon.png'),
+	Icon = getcustomasset('NYX/assets/old/rendericon.png'),
+	WindowSize = 196
+})
+mainapi:CreateCategory({
+	Name = 'Legit',
+	Icon = getcustomasset('NYX/assets/old/rendericon.png'),
 	WindowSize = 196
 })
 mainapi:CreateCategory({
 	Name = 'Utility',
-	Icon = getcustomasset('newvape/assets/old/utilityicon.png'),
+	Icon = getcustomasset('NYX/assets/old/utilityicon.png'),
 	WindowSize = 164
 })
 mainapi:CreateCategory({
 	Name = 'World',
-	Icon = getcustomasset('newvape/assets/old/worldicon.png')
+	Icon = getcustomasset('NYX/assets/old/worldicon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Inventory',
-	Icon = getcustomasset('newvape/assets/old/worldicon.png')
+	Icon = getcustomasset('NYX/assets/old/worldicon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Minigames',
-	Icon = getcustomasset('newvape/assets/old/worldicon.png')
+	Icon = getcustomasset('NYX/assets/old/worldicon.png')
 })
 mainapi.Legit = mainapi:CreateLegit({
 	Name = 'Legit'
 })
 local settingspane = mainapi:CreateCategory({
 	Name = 'Settings',
-	Icon = getcustomasset('newvape/assets/old/settingsicon.png'),
+	Icon = getcustomasset('NYX/assets/old/settingsicon.png'),
 	WindowSize = 166
 })
 
 
---[[
-	Friends
-]]
 local friends
 local friendscolor = {
 	Hue = 1,
@@ -3518,7 +4020,7 @@ local friendscolor = {
 }
 local friendssettings = {
 	Name = 'Friends',
-	Icon = getcustomasset('newvape/assets/old/friendsicon.png'),
+	Icon = getcustomasset('NYX/assets/old/friendsicon.png'),
 	Placeholder = 'Roblox username',
 	WindowSize = 250,
 	Function = function()
@@ -3558,24 +4060,18 @@ friends:CreateToggle({
 mainapi:Clean(friends.Update)
 mainapi:Clean(friends.ColorUpdate)
 
---[[
-	Profiles
-]]
 mainapi:CreateCategoryList({
 	Name = 'Profiles',
-	Icon = getcustomasset('newvape/assets/old/profilesicon.png'),
+	Icon = getcustomasset('NYX/assets/old/profilesicon.png'),
 	Placeholder = 'Type name',
 	WindowSize = 250,
 	Profiles = true
 })
 
---[[
-	Targets
-]]
 local targets
 targets = mainapi:CreateCategoryList({
 	Name = 'Targets',
-	Icon = getcustomasset('newvape/assets/old/friendsicon.png'),
+	Icon = getcustomasset('NYX/assets/old/friendsicon.png'),
 	Placeholder = 'Roblox username',
 	WindowSize = 250,
 	Function = function()
@@ -3590,6 +4086,9 @@ mainapi.Categories.Main.Options = settingspane.Options
 
 mainapi.GUIColor = settingspane:CreateColorSlider({
 	Name = 'Gui Color',
+	DefaultHue = accent.Hue,
+	DefaultSat = accent.Sat,
+	DefaultValue = accent.Value,
 	Function = function(h, s, v)
 		mainapi:UpdateGUI(h, s, v, true)
 	end
@@ -3646,9 +4145,6 @@ settingspane:CreateToggle({
 })
 
 
---[[
-	GUI Settings
-]]
 
 mainapi.Blur = topbar:CreateToggle({
 	Name = 'Blur background',
@@ -3661,7 +4157,7 @@ mainapi.Blur = topbar:CreateToggle({
 mainapi.Categories.Main.Options['GUI bind indicator'] = topbar:CreateToggle({
 	Name = 'GUI bind indicator',
 	Default = true,
-	Tooltip = "Displays a message indicating your GUI upon injecting.\nI.E. 'Press RSHIFT to open GUI'"
+	Tooltip = "Displays a message indicating your GUI upon injecting\nI.E. 'Press RSHIFT to open GUI'"
 })
 topbar:CreateToggle({
 	Name = 'Show tooltips',
@@ -3687,7 +4183,7 @@ mainapi.Notifications = topbar:CreateToggle({
 })
 mainapi.ToggleNotifications = topbar:CreateToggle({
 	Name = 'Toggle alert',
-	Tooltip = 'Notifies you if a module is enabled/disabled.',
+	Tooltip = 'Notifies you if a module is enabled/disabled',
 	Default = true,
 	Darker = true
 })
@@ -3724,12 +4220,12 @@ topbar:CreateDropdown({
 	List = inputService.TouchEnabled and {'new', 'old'} or {'new', 'old', 'rise'},
 	Function = function(val, mouse)
 		if mouse then
-			writefile('newvape/profiles/gui.txt', val)
+			writefile('NYX/profiles/gui.txt', val)
 			shared.vapereload = true
 			if shared.VapeDeveloper then
-				loadstring(readfile('newvape/loader.lua'), 'loader')()
+				loadstring(readfile('NYX/main.lua'), 'main')(license)
 			else
-				loadstring(game:HttpGet('https://raw.githubusercontent.com/nyxv4/nyxv5/'..readfile('newvape/profiles/commit.txt')..'/loader.lua', true))()
+				loadstring(game:HttpGet(remoteSourceUrl('NYX/main.lua'), true), 'main')(license)
 			end
 		end
 	end,
@@ -3759,18 +4255,63 @@ mainapi.RainbowUpdateSpeed = topbar:CreateSlider({
 topbar:CreateButton({
 	Name = 'Reset current profile',
 	Function = function()
-	mainapi.Save = function() end
-		if isfile('newvape/profiles/'..mainapi.Profile..mainapi.Place..'.txt') and delfile then
-			delfile('newvape/profiles/'..mainapi.Profile..mainapi.Place..'.txt')
+		mainapi.Loaded = false
+		mainapi.Save = function() end
+
+		local profile = mainapi.Profile or 'default'
+		for _, path in {
+			'NYX/configs/'..profile..mainapi.Place..'.json',
+			'NYX/profiles/'..profile..mainapi.Place..'.txt'
+		} do
+			if isfile(path) and delfile then
+				pcall(delfile, path)
+			end
 		end
+
+		local profiles = {}
+		for _, entry in mainapi.Profiles or {} do
+			if type(entry) == 'table' and entry.Name then
+				table.insert(profiles, {Name = entry.Name, Bind = {}})
+			end
+		end
+		if #profiles == 0 then
+			profiles = {{Name = 'default', Bind = {}}}
+		end
+		pcall(writefile, 'NYX/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode({
+			Categories = {},
+			Profile = profile,
+			Profiles = profiles,
+			Keybind = {'RightShift'}
+		}))
+
+		for path, value in {
+			['NYX/profiles/forcegame.txt'] = 'false',
+			['NYX/profiles/forcegameid.txt'] = tostring(game.PlaceId),
+			['NYX/profiles/hide.txt'] = 'false',
+			['NYX/profiles/disableloading.txt'] = 'false',
+			['NYX/profiles/gui.txt'] = 'new'
+		} do
+			pcall(writefile, path, value)
+		end
+		if isfile(configapi.Accents.Path) and delfile then
+			pcall(delfile, configapi.Accents.Path)
+		end
+
 		shared.vapereload = true
 		if shared.VapeDeveloper then
-			loadstring(readfile('newvape/loader.lua'), 'loader')()
+			loadstring(readfile('NYX/main.lua'), 'main')(license)
 		else
-			loadstring(game:HttpGet('https://raw.githubusercontent.com/nyxv4/nyxv5/'..readfile('newvape/profiles/commit.txt')..'/loader.lua', true))()
+			loadstring(game:HttpGet(remoteSourceUrl('NYX/main.lua'), true), 'main')(license)
 		end
 	end,
-	Tooltip = 'This will set your profile to the default settings of Vape'
+	Tooltip = 'Wipes everything saved for this config and reloads on defaults'
+})
+topbar:CreateButton({
+	Name = 'Download configs',
+	Function = function()
+		mainapi:DownloadRepoConfigs()
+	end,
+	Tooltip = 'Pulls the configs published in the repo into Profiles'
 })
 topbar:CreateButton({
 	Name = 'Reset GUI positions',
@@ -3789,11 +4330,11 @@ topbar:CreateButton({
 			CombatCategory = 2,
 			BlatantCategory = 3,
 			RenderCategory = 4,
-			UtilityCategory = 5,
-			WorldCategory = 6,
-			InventoryCategory = 7,
-			MinigamesCategory = 8,
-			LegitCategory = 9,
+			LegitCategory = 5,
+			UtilityCategory = 6,
+			WorldCategory = 7,
+			InventoryCategory = 8,
+			MinigamesCategory = 9,
 			FriendsCategory = 10,
 			ProfilesCategory = 11
 		}
@@ -3829,18 +4370,15 @@ topbar:CreateButton({
 	Function = function()
 		shared.vapereload = true
 		if shared.VapeDeveloper then
-			loadstring(readfile('newvape/loader.lua'), 'loader')()
+			loadstring(readfile('NYX/main.lua'), 'main')(license)
 		else
-			loadstring(game:HttpGet('https://raw.githubusercontent.com/nyxv4/nyxv5/'..readfile('newvape/profiles/commit.txt')..'/loader.lua', true))()
+			loadstring(game:HttpGet(remoteSourceUrl('NYX/main.lua'), true), 'main')(license)
 		end
 	end,
 	Tooltip = 'Reloads vape for debugging purposes'
 })
 topbar:CreateBind()
 
---[[
-	Target Info
-]]
 
 local targetinfo
 local targetinfoobj
@@ -3998,13 +4536,10 @@ targetinfo = {
 }
 mainapi.Libraries.targetinfo = targetinfo
 
---[[
-	Text GUI
-]]
 
 local textgui = mainapi:CreateOverlay({
 	Name = 'Text GUI',
-	Icon = getcustomasset('newvape/assets/old/textguiicon.png'),
+	Icon = getcustomasset('NYX/assets/old/textguiicon.png'),
 	WindowSize = 178,
 	Function = function()
 		mainapi:UpdateTextGUI()
@@ -4032,7 +4567,7 @@ local textguiscale = textgui:CreateSlider({
 })
 local textguishadow = textgui:CreateToggle({
 	Name = 'Shadow',
-	Tooltip = 'Renders shadowed text.',
+	Tooltip = 'Renders shadowed text',
 	Function = function()
 		mainapi:UpdateTextGUI()
 	end
@@ -4053,17 +4588,17 @@ local textguibackground = textgui:CreateToggle({
 local textguimoduleslist
 local textguimodules = textgui:CreateToggle({
 	Name = 'Hide modules',
-	Tooltip = 'Allows you to blacklist certain modules from being shown.',
+	Tooltip = 'Allows you to blacklist certain modules from being shown',
 	Function = function(enabled)
 		textguimoduleslist.Object.Visible = enabled
 		mainapi:UpdateTextGUI()
 	end
 })
---[[textguimoduleslist = textgui:CreateTextList({
+textguimoduleslist = textgui:CreateTextList({
 	Name = 'Blacklist',
-	Tooltip = 'Name of module to hide.',
-	Icon = getcustomasset('new/blockedicon.png'),
-	Tab = getcustomasset('new/blockedtab.png'),
+	Tooltip = 'Name of module to hide',
+	Icon = getcustomasset('NYX/assets/new/blockedicon.png'),
+	Tab = getcustomasset('NYX/assets/new/blockedtab.png'),
 	TabSize = UDim2.fromOffset(21, 16),
 	Color = Color3.fromRGB(250, 50, 56),
 	Function = function()
@@ -4071,7 +4606,7 @@ local textguimodules = textgui:CreateToggle({
 	end,
 	Visible = false,
 	Darker = true
-})]]
+})
 local textguirender = textgui:CreateToggle({
 	Name = 'Hide render',
 	Function = function(enabled)
@@ -4079,9 +4614,6 @@ local textguirender = textgui:CreateToggle({
 	end
 })
 
---[[
-	Text GUI Objects
-]]
 
 local VapeLabels = {}
 local VapeLogo = Instance.new('ImageLabel')
@@ -4092,7 +4624,7 @@ VapeLogo.BackgroundTransparency = 1
 VapeLogo.BorderSizePixel = 0
 VapeLogo.Visible = true
 VapeLogo.BackgroundColor3 = Color3.new()
-VapeLogo.Image = getcustomasset('newvape/assets/old/textvape.png')
+VapeLogo.Image = getcustomasset('NYX/assets/new/guivape.png')
 VapeLogo.Parent = textgui.Children
 
 local lastside = textgui.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
@@ -4114,7 +4646,7 @@ VapeLogoV4.Position = UDim2.new(1, 1, 0, -2)
 VapeLogoV4.BackgroundColor3 = Color3.new()
 VapeLogoV4.BackgroundTransparency = 1
 VapeLogoV4.BorderSizePixel = 0
-VapeLogoV4.Image = getcustomasset('newvape/assets/old/textv4.png')
+VapeLogoV4.Image = getcustomasset('NYX/assets/new/guiv4.png')
 VapeLogoV4.Parent = VapeLogo
 local VapeLogoShadow = VapeLogo:Clone()
 VapeLogoShadow.Position = UDim2.fromOffset(1, 1)
@@ -4259,7 +4791,7 @@ function mainapi:UpdateGUI(hue, sat, val, default)
 			ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1))
 		})
 		for i, v in VapeLabels do
-			v.Text.TextColor3 = customcolor or (mainapi.GUIColor.Rainbow and Color3.fromHSV(mainapi:Color((hue - ((i + 2) * 0.025)) % 1)) or VapeLogoGradient.Color.Keypoints[2].Value)
+			v.Text.TextColor3 = mainapi.GUIColor.Rainbow and Color3.fromHSV(mainapi:Color((hue - ((i + 2) * 0.025)) % 1)) or VapeLogoGradient.Color.Keypoints[2].Value
 		end
 	end
 
@@ -4365,5 +4897,179 @@ mainapi:Clean(inputService.InputEnded:Connect(function(inputObj)
 		table.remove(mainapi.HeldKeybinds, ind)
 	end
 end))
+
+function mainapi:CreateWelcome()
+	local seenpath = 'NYX/profiles/welcome.txt'
+	if isfile(seenpath) then return end
+
+	local card = Instance.new('Frame')
+	card.Name = 'Welcome'
+	card.Size = UDim2.fromOffset(430, 250)
+	card.Position = UDim2.new(0.5, -215, 0.5, -125)
+	card.BackgroundColor3 = uipallet.Main
+	card.Visible = false
+	card.Parent = scaledgui
+	addCorner(card)
+	makeDraggable(card)
+	local cardmodal = Instance.new('TextButton')
+	cardmodal.BackgroundTransparency = 1
+	cardmodal.Text = ''
+	cardmodal.Modal = true
+	cardmodal.Parent = card
+	local stroke = Instance.new('UIStroke')
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Transparency = 0.9
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = card
+
+	local title = Instance.new('TextLabel')
+	title.Name = 'Title'
+	title.Size = UDim2.new(1, -70, 0, 22)
+	title.Position = UDim2.fromOffset(22, 20)
+	title.BackgroundTransparency = 1
+	title.Text = 'Welcome to NYX'
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextColor3 = uipallet.Text
+	title.TextSize = 18
+	title.FontFace = uipallet.FontSemiBold
+	title.Parent = card
+
+	local subtitle = title:Clone()
+	subtitle.Name = 'Subtitle'
+	subtitle.Size = UDim2.new(1, -70, 0, 16)
+	subtitle.Position = UDim2.fromOffset(22, 40)
+	subtitle.Text = 'A few things worth knowing before you start'
+	subtitle.TextColor3 = color.Dark(uipallet.Text, 0.4)
+	subtitle.TextSize = 12
+	subtitle.FontFace = uipallet.Font
+	subtitle.Parent = card
+
+	local rows = Instance.new('Frame')
+	rows.Name = 'Rows'
+	rows.Size = UDim2.new(1, -44, 0, 108)
+	rows.Position = UDim2.fromOffset(22, 68)
+	rows.BackgroundTransparency = 1
+	rows.Parent = card
+	local rowlist = Instance.new('UIListLayout')
+	rowlist.SortOrder = Enum.SortOrder.LayoutOrder
+	rowlist.Padding = UDim.new(0, 6)
+	rowlist.Parent = rows
+
+	for index, entry in {
+		{Heading = 'Open and close the menu', Body = 'Press '..table.concat(mainapi.Keybind, ' + '):upper()..'. Rebind it from the settings window'},
+		{Heading = 'Configs live in the repo', Body = 'Settings has a Download configs button, then pick one in Profiles to load it'},
+		{Heading = 'Anything broken or missing', Body = 'discord.gg/aYu5c9v9zv, copied to your clipboard by the button below'}
+	} do
+		local row = Instance.new('Frame')
+		row.Name = 'Row'..index
+		row.LayoutOrder = index
+		row.Size = UDim2.new(1, 0, 0, 32)
+		row.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
+		row.Parent = rows
+		addCorner(row)
+		local heading = Instance.new('TextLabel')
+		heading.Size = UDim2.new(1, -20, 0, 14)
+		heading.Position = UDim2.fromOffset(10, 3)
+		heading.BackgroundTransparency = 1
+		heading.Text = entry.Heading
+		heading.TextXAlignment = Enum.TextXAlignment.Left
+		heading.TextColor3 = uipallet.Text
+		heading.TextSize = 12
+		heading.FontFace = uipallet.Font
+		heading.Parent = row
+		local body = heading:Clone()
+		body.Position = UDim2.fromOffset(10, 16)
+		body.Text = entry.Body
+		body.TextColor3 = color.Dark(uipallet.Text, 0.36)
+		body.TextSize = 11
+		body.Parent = row
+	end
+
+	local function dismiss()
+		card.Visible = false
+		clickgui.Visible = true
+		pcall(writefile, seenpath, 'true')
+	end
+
+	local buttons = Instance.new('Frame')
+	buttons.Name = 'Buttons'
+	buttons.Size = UDim2.new(1, -44, 0, 30)
+	buttons.Position = UDim2.fromOffset(22, 190)
+	buttons.BackgroundTransparency = 1
+	buttons.Parent = card
+	local buttonlist = Instance.new('UIListLayout')
+	buttonlist.FillDirection = Enum.FillDirection.Horizontal
+	buttonlist.SortOrder = Enum.SortOrder.LayoutOrder
+	buttonlist.Padding = UDim.new(0, 8)
+	buttonlist.Parent = buttons
+
+	for index, entry in {
+		{Text = 'Download configs', Action = function()
+			dismiss()
+			mainapi:DownloadRepoConfigs()
+		end},
+		{Text = 'Copy discord', Action = function()
+			if setclipboard then
+				setclipboard('https://discord.gg/aYu5c9v9zv')
+			end
+			mainapi:CreateNotification('NYX', 'Discord invite copied to your clipboard', 5, 'info')
+		end},
+		{Text = 'Start', Primary = true, Action = dismiss}
+	} do
+		local button = Instance.new('TextButton')
+		button.Name = entry.Text
+		button.LayoutOrder = index
+		button.Size = UDim2.fromOffset(126, 30)
+		button.BackgroundColor3 = entry.Primary and Color3.fromHSV(mainapi.GUIColor.Hue, mainapi.GUIColor.Sat, mainapi.GUIColor.Value) or color.Light(uipallet.Main, 0.04)
+		button.AutoButtonColor = true
+		button.Text = entry.Text
+		button.TextColor3 = entry.Primary and mainapi:TextColor(mainapi.GUIColor.Hue, mainapi.GUIColor.Sat, mainapi.GUIColor.Value) or uipallet.Text
+		button.TextSize = 13
+		button.FontFace = uipallet.Font
+		button.Parent = buttons
+		addCorner(button, UDim.new(0, 5))
+		button.MouseButton1Click:Connect(entry.Action)
+	end
+
+	local close = Instance.new('TextButton')
+	close.Name = 'Close'
+	close.Size = UDim2.fromOffset(24, 24)
+	close.Position = UDim2.new(1, -32, 0, 16)
+	close.BackgroundTransparency = 1
+	close.Text = 'x'
+	close.TextColor3 = color.Dark(uipallet.Text, 0.3)
+	close.TextSize = 15
+	close.FontFace = uipallet.Font
+	close.Parent = card
+	close.MouseButton1Click:Connect(dismiss)
+
+	local footer = Instance.new('TextLabel')
+	footer.Name = 'Footer'
+	footer.Size = UDim2.new(1, -44, 0, 14)
+	footer.Position = UDim2.fromOffset(22, 226)
+	footer.BackgroundTransparency = 1
+	footer.Text = 'Shown once. Everything here lives in the menu if you need it later'
+	footer.TextXAlignment = Enum.TextXAlignment.Left
+	footer.TextColor3 = color.Dark(uipallet.Text, 0.5)
+	footer.TextSize = 11
+	footer.FontFace = uipallet.Font
+	footer.Parent = card
+
+	table.insert(mainapi.Windows, card)
+	mainapi.WelcomeCard = card
+
+	local watcher
+	watcher = clickgui:GetPropertyChangedSignal('Visible'):Connect(function()
+		if not clickgui.Visible then return end
+		watcher:Disconnect()
+		if isfile(seenpath) then return end
+		clickgui.Visible = false
+		card.Visible = true
+		card.Position = UDim2.new(0.5, -215, 0.5, -125)
+	end)
+	mainapi:Clean(watcher)
+end
+
+mainapi:CreateWelcome()
 
 return mainapi
