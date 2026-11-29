@@ -40,7 +40,7 @@ for _, folder in {'newvape', 'newvape/games', 'newvape/profiles', 'newvape/asset
 	end
 end
 
-local UPDATE_CHECK_INTERVAL = 300
+local UPDATE_CHECK_INTERVAL = 0
 local function unixTime()
 	local ok, t = pcall(function()
 		return os.time()
@@ -66,12 +66,7 @@ local function latestCommit()
 		return commit
 	end
 
-	local _, subbed = pcall(function() 
-		return game:HttpGet('https://github.com/nyxv4/nyxv5')
-	end)
-	commit = subbed and subbed:find('currentOid')
-	commit = commit and subbed:sub(commit + 13, commit + 52) or nil
-	return commit and #commit == 40 and commit or 'main'
+	return 'main'
 end
 
 if not shared.VapeDeveloper then

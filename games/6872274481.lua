@@ -1,5 +1,10 @@
 local run = function(func)
-	func()
+	local ok, err = pcall(func)
+	if not ok then
+		pcall(function()
+			warn('Vape BedWars module error: '..tostring(err))
+		end)
+	end
 end
 local cloneref = cloneref or function(obj)
 	return obj
@@ -147,7 +152,8 @@ end
 local function getBow()
 	local bestBow, bestBowSlot, bestBowDamage = nil, nil, 0
 	for slot, item in store.inventory.inventory.items do
-		local bowMeta = bedwars.ItemMeta[item.itemType].projectileSource
+		local itemMeta = bedwars.ItemMeta[item.itemType]
+		local bowMeta = itemMeta and itemMeta.projectileSource
 		if bowMeta and table.find(bowMeta.ammoItemTypes, 'arrow') then
 			local bowDamage = bedwars.ProjectileMeta[bowMeta.projectileType('arrow')].combat.damage or 0
 			if bowDamage > bestBowDamage then
@@ -168,13 +174,40 @@ local function getItem(itemName, inv)
 end
 
 local function getRoactRender(func)
-	return debug.getupvalue(debug.getupvalue(debug.getupvalue(func, 3).render, 2).render, 1)
+	local ok, render = pcall(function()
+		return debug.getupvalue(debug.getupvalue(debug.getupvalue(func, 3).render, 2).render, 1)
+	end)
+	return ok and render or nil
+end
+
+local function getUpvalue(func, index)
+	local ok, value = pcall(debug.getupvalue, func, index)
+	return ok and value or nil
+end
+
+local function getUpvalueRender(func, index)
+	local upvalue = getUpvalue(func, index)
+	if not upvalue then return nil end
+	local ok, render = pcall(function()
+		return upvalue.render
+	end)
+	return ok and render or nil
+end
+
+local function getUpvalueField(func, index, field)
+	local upvalue = getUpvalue(func, index)
+	if not upvalue then return nil end
+	local ok, value = pcall(function()
+		return upvalue[field]
+	end)
+	return ok and value or nil
 end
 
 local function getSword()
 	local bestSword, bestSwordSlot, bestSwordDamage = nil, nil, 0
 	for slot, item in store.inventory.inventory.items do
-		local swordMeta = bedwars.ItemMeta[item.itemType].sword
+		local itemMeta = bedwars.ItemMeta[item.itemType]
+		local swordMeta = itemMeta and itemMeta.sword
 		if swordMeta then
 			local swordDamage = swordMeta.damage or 0
 			if swordDamage > bestSwordDamage then
@@ -188,7 +221,8 @@ end
 local function getTool(breakType)
 	local bestTool, bestToolSlot, bestToolDamage = nil, nil, 0
 	for slot, item in store.inventory.inventory.items do
-		local toolMeta = bedwars.ItemMeta[item.itemType].breakBlock
+		local itemMeta = bedwars.ItemMeta[item.itemType]
+		local toolMeta = itemMeta and itemMeta.breakBlock
 		if toolMeta then
 			local toolDamage = toolMeta[breakType] or 0
 			if toolDamage > bestToolDamage then
@@ -718,7 +752,7 @@ run(function()
 			}
 		end,
 		HudAliveCount = require(lplr.PlayerScripts.TS.controllers.global['top-bar'].ui.game['hud-alive-player-counts']).HudAlivePlayerCounts,
-		ItemMeta = debug.getupvalue(require(replicatedStorage.TS.item['item-meta']).getItemMeta, 1),
+		ItemMeta = safeGetProto(require(replicatedStorage.TS.item['item-meta']).getItemMeta, 1) or {},
 		KillEffectMeta = require(replicatedStorage.TS.locker['kill-effect']['kill-effect-meta']).KillEffectMeta,
 		KillFeedController = Flamework.resolveDependency('client/controllers/game/kill-feed/kill-feed-controller@KillFeedController'),
 		Knit = Knit,
@@ -735,7 +769,7 @@ run(function()
 		SoundList = require(replicatedStorage.TS.sound['game-sound']).GameSound,
 		SoundManager = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out).SoundManager,
 		Store = require(lplr.PlayerScripts.TS.ui.store).ClientStore,
-		TeamUpgradeMeta = debug.getupvalue(require(replicatedStorage.TS.games.bedwars['team-upgrade']['team-upgrade-meta']).getTeamUpgradeMetaForQueue, 6),
+		TeamUpgradeMeta = safeGetProto(require(replicatedStorage.TS.games.bedwars['team-upgrade']['team-upgrade-meta']).getTeamUpgradeMetaForQueue, 6) or {},
 		UILayers = require(replicatedStorage['rbxts_include']['node_modules']['@easy-games']['game-core'].out).UILayers,
 		VisualizerUtils = require(lplr.PlayerScripts.TS.lib.visualizer['visualizer-utils']).VisualizerUtils,
 		WeldTable = require(replicatedStorage.TS.util['weld-util']).WeldUtil,
@@ -1177,7 +1211,10 @@ run(function()
 			setthreadidentity(2)
 
 			bedwars.Shop = require(replicatedStorage.TS.games.bedwars.shop['bedwars-shop']).BedwarsShop
-			bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+			local ok, shopItems = pcall(function()
+				return debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+			end)
+			bedwars.ShopItems = ok and shopItems or bedwars.ShopItems
 			bedwars.Shop.getShopItem('iron_sword', lplr)
 
 			setthreadidentity(old)
@@ -1189,7 +1226,10 @@ run(function()
 				until vape.Loaded == nil or bedwars.AppController:isAppOpen('BedwarsItemShopApp')
 
 				bedwars.Shop = require(replicatedStorage.TS.games.bedwars.shop['bedwars-shop']).BedwarsShop
-				bedwars.ShopItems = debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+				local ok, shopItems = pcall(function()
+					return debug.getupvalue(debug.getupvalue(bedwars.Shop.getShopItem, 1), 2)
+				end)
+				bedwars.ShopItems = ok and shopItems or bedwars.ShopItems
 				store.shopLoaded = true
 			end)
 		end
@@ -5307,8 +5347,11 @@ run(function()
 				end
 	
 				for _, v in getconnections(runService.Heartbeat) do
-					if type(v.Function) == 'function' and table.find(debug.getconstants(v.Function), remotes.AfkStatus) then
-						v:Disconnect()
+					if type(v.Function) == 'function' then
+						local ok, constants = pcall(debug.getconstants, v.Function)
+						if ok and type(constants) == 'table' and table.find(constants, remotes.AfkStatus) then
+							v:Disconnect()
+						end
 					end
 				end
 	
@@ -7850,9 +7893,10 @@ end)
 	
 run(function()
 	local Interface
-	local HotbarOpenInventory = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-open-inventory']).HotbarOpenInventory
-	local HotbarHealthbar = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui.healthbar['hotbar-healthbar']).HotbarHealthbar
-	local HotbarApp = getRoactRender(require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-app']).HotbarApp.render)
+	local HotbarOpenInventory = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-open-inventory']).HotbarOpenInventory or {}
+	local HotbarHealthbar = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui.healthbar['hotbar-healthbar']).HotbarHealthbar or {}
+	local hotbarApp = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-app']).HotbarApp
+	local HotbarApp = hotbarApp and getRoactRender(hotbarApp.render) or nil
 	local old, new = {}, {}
 	
 	vape:Clean(function()
@@ -7871,16 +7915,18 @@ run(function()
 		if not old[func] then old[func] = {} end
 		if not new[func] then new[func] = {} end
 		if not old[func][ind] then
-			old[func][ind] = debug.getconstant(func, ind)
+			local ok, constant = pcall(debug.getconstant, func, ind)
+			if not ok then return end
+			old[func][ind] = constant
 		end
 		if typeof(old[func][ind]) ~= typeof(val) then return end
 		new[func][ind] = val
 	
 		if Interface.Enabled then
 			if val then
-				debug.setconstant(func, ind, val)
+				pcall(debug.setconstant, func, ind, val)
 			else
-				debug.setconstant(func, ind, old[func][ind])
+				pcall(debug.setconstant, func, ind, old[func][ind])
 				old[func][ind] = nil
 			end
 		end
@@ -7891,7 +7937,7 @@ run(function()
 		Function = function(callback)
 			for i, v in (callback and new or old) do
 				for i2, v2 in v do
-					debug.setconstant(i, i2, v2)
+					pcall(debug.setconstant, i, i2, v2)
 				end
 			end
 		end,
@@ -7928,10 +7974,11 @@ run(function()
 		DefaultOpacity = 0.8,
 		Function = function(hue, sat, val, opacity)
 			local func = oldinvrender or HotbarOpenInventory.render
-			modifyconstant(debug.getupvalue(HotbarApp, 23).render, 51, tonumber(Color3.fromHSV(hue, sat, val):ToHex(), 16))
-			modifyconstant(debug.getupvalue(HotbarApp, 23).render, 58, tonumber(Color3.fromHSV(hue, sat, math.clamp(val > 0.5 and val - 0.2 or val + 0.2, 0, 1)):ToHex(), 16))
-			modifyconstant(debug.getupvalue(HotbarApp, 23).render, 54, 1 - opacity)
-			modifyconstant(debug.getupvalue(HotbarApp, 23).render, 55, math.clamp(1.2 - opacity, 0, 1))
+			local hotbarRender = getUpvalueRender(HotbarApp, 23)
+			modifyconstant(hotbarRender, 51, tonumber(Color3.fromHSV(hue, sat, val):ToHex(), 16))
+			modifyconstant(hotbarRender, 58, tonumber(Color3.fromHSV(hue, sat, math.clamp(val > 0.5 and val - 0.2 or val + 0.2, 0, 1)):ToHex(), 16))
+			modifyconstant(hotbarRender, 54, 1 - opacity)
+			modifyconstant(hotbarRender, 55, math.clamp(1.2 - opacity, 0, 1))
 			modifyconstant(func, 31, tonumber(Color3.fromHSV(hue, sat, val):ToHex(), 16))
 			modifyconstant(func, 32, math.clamp(1.2 - opacity, 0, 1))
 			modifyconstant(func, 34, tonumber(Color3.fromHSV(hue, sat, math.clamp(val > 0.5 and val - 0.2 or val + 0.2, 0, 1)):ToHex(), 16))
@@ -8315,8 +8362,9 @@ run(function()
 	local OpenInv
 	local KillFeed
 	local OldTabList
-	local HotbarApp = getRoactRender(require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-app']).HotbarApp.render)
-	local HotbarOpenInventory = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-open-inventory']).HotbarOpenInventory
+	local hotbarApp = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-app']).HotbarApp
+	local HotbarApp = hotbarApp and getRoactRender(hotbarApp.render) or nil
+	local HotbarOpenInventory = require(lplr.PlayerScripts.TS.controllers.global.hotbar.ui['hotbar-open-inventory']).HotbarOpenInventory or {}
 	local old, new = {}, {}
 	local oldkillfeed
 	
@@ -8332,21 +8380,24 @@ run(function()
 	end)
 	
 	local function modifyconstant(func, ind, val)
+		if not func then return end
 		if not old[func] then old[func] = {} end
 		if not new[func] then new[func] = {} end
 		if not old[func][ind] then
 			local typing = type(old[func][ind])
 			if typing == 'function' or typing == 'userdata' then return end
-			old[func][ind] = debug.getconstant(func, ind)
+			local ok, constant = pcall(debug.getconstant, func, ind)
+			if not ok then return end
+			old[func][ind] = constant
 		end
 		if typeof(old[func][ind]) ~= typeof(val) and val ~= nil then return end
 	
 		new[func][ind] = val
 		if UICleanup.Enabled then
 			if val then
-				debug.setconstant(func, ind, val)
+				pcall(debug.setconstant, func, ind, val)
 			else
-				debug.setconstant(func, ind, old[func][ind])
+				pcall(debug.setconstant, func, ind, old[func][ind])
 				old[func][ind] = nil
 			end
 		end
@@ -8357,7 +8408,7 @@ run(function()
 		Function = function(callback)
 			for i, v in (callback and new or old) do
 				for i2, v2 in v do
-					debug.setconstant(i, i2, v2)
+					pcall(debug.setconstant, i, i2, v2)
 				end
 			end
 			if callback then
@@ -8398,8 +8449,8 @@ run(function()
 		Name = 'Resize Health',
 		Function = function(callback)
 			modifyconstant(HotbarApp, 60, callback and 1 or nil)
-			modifyconstant(debug.getupvalue(HotbarApp, 15).render, 30, callback and 1 or nil)
-			modifyconstant(debug.getupvalue(HotbarApp, 23).tweenPosition, 16, callback and 0 or nil)
+			modifyconstant(getUpvalueRender(HotbarApp, 15), 30, callback and 1 or nil)
+			modifyconstant(getUpvalueField(HotbarApp, 23, 'tweenPosition'), 16, callback and 0 or nil)
 		end,
 		Default = true
 	})
@@ -8407,7 +8458,7 @@ run(function()
 		Name = 'No Hotbar Numbers',
 		Function = function(callback)
 			local func = oldinvrender or HotbarOpenInventory.render
-			modifyconstant(debug.getupvalue(HotbarApp, 23).render, 90, callback and 0 or nil)
+			modifyconstant(getUpvalueRender(HotbarApp, 23), 90, callback and 0 or nil)
 			modifyconstant(func, 71, callback and 0 or nil)
 		end,
 		Default = true
