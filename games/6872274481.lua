@@ -2176,6 +2176,23 @@ run(function()
 		AttackRemote = bedwars.Client:Get(remotes.AttackEntity).instance
 	end)
 
+	local function refreshMissCooldown(enabled)
+		pcall(function()
+			local func = bedwars.SwordController and bedwars.SwordController.attackEntity
+			if type(func) ~= 'function' then return end
+			local ok, constants = pcall(debug.getconstants, func)
+			if ok and type(constants) == 'table' then
+				for i, v in ipairs(constants) do
+					if v == 'multiHitCheckDurationSec' then
+						pcall(debug.setconstant, func, i, enabled and 'damage' or 'multiHitCheckDurationSec')
+						return
+					end
+				end
+			end
+			pcall(debug.setconstant, func, 58, enabled and 'damage' or 'multiHitCheckDurationSec')
+		end)
+	end
+
 	local function getAttackData()
 		if Mouse.Enabled then
 			if not inputService:IsMouseButtonPressed(0) then return false end
@@ -2267,6 +2284,7 @@ run(function()
 					end)
 				end
 
+				refreshMissCooldown(true)
 				local swingCooldown = 0
 				repeat
 					local attacked, sword, meta = {}, getAttackData()
@@ -2323,7 +2341,10 @@ run(function()
 									local dir = CFrame.lookAt(selfpos, actualRoot.Position).LookVector
 									local pos = selfpos + dir * math.max(delta.Magnitude - 14.399, 0)
 									swingCooldown = tick()
-									bedwars.SwordController.lastAttack = workspace:GetServerTimeNow()
+									local serverTime = workspace:GetServerTimeNow()
+									local swingDelta = serverTime - (bedwars.SwordController.lastSwingServerTime or (serverTime - 0.5))
+									bedwars.SwordController.lastSwingServerTime = serverTime
+									bedwars.SwordController.lastAttack = serverTime
 									store.attackReach = (delta.Magnitude * 100) // 1 / 100
 									store.attackReachUpdate = tick() + 1
 
@@ -2334,7 +2355,7 @@ run(function()
 									AttackRemote:FireServer({
 										weapon = sword.tool,
 										chargedAttack = {chargeRatio = 0},
-										lastSwingServerTimeDelta = 0.5,
+										lastSwingServerTimeDelta = swingDelta,
 										entityInstance = v.Character,
 										validate = {
 											raycast = {
@@ -2372,6 +2393,7 @@ run(function()
 					task.wait(1 / UpdateRate.Value)
 				until not Killaura.Enabled
 			else
+				refreshMissCooldown(false)
 				store.KillauraTarget = nil
 				for _, v in Boxes do
 					v.Adornee = nil
