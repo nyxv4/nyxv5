@@ -306,7 +306,7 @@ run(function()
 		Name = 'Speed',
 		Min = 0.1,
 		Max = 20,
-		Default = 6,
+		Default = 2.5,
 		Decimal = 10,
 		Darker = true,
 		Tooltip = 'Frequency of the shake'
@@ -316,7 +316,7 @@ run(function()
 		Name = 'Smoothness',
 		Min = 0.5,
 		Max = 20,
-		Default = 16,
+		Default = 8,
 		Decimal = 10,
 		Darker = true,
 		Tooltip = 'How quickly shake fades in'
