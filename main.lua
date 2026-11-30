@@ -460,7 +460,7 @@ local function finishLoading()
 				if shared.VapeDeveloper then
 					loadstring(readfile('NYX/init.lua'), 'loader')()
 				else
-					loadstring(game:HttpGet(]]..string.format('%q', shared.NYXBase..'main/init.lua')..[[, true), 'loader')()
+					loadstring(game:HttpGet(]]..string.format('%q', shared.NYXBase..'main/main/init.lua')..[[, true), 'loader')()
 				end
 			]]
 			if shared.VapeDeveloper then

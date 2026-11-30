@@ -10,9 +10,33 @@ pcall(function()
 end)
 shared.NYXCommit = commit
 
+local function wipePath(path)
+	pcall(function()
+		if isfolder and isfolder(path) then
+			if listfiles then
+				for _, file in ipairs(listfiles(path)) do
+					pcall(delfile, file)
+				end
+			end
+			if delfolder then delfolder(path) end
+		elseif isfile and isfile(path) and delfile then
+			delfile(path)
+		end
+	end)
+end
+
 pcall(function()
 	if not isfolder("NYX") then makefolder("NYX") end
 	if not isfolder("NYX/profiles") then makefolder("NYX/profiles") end
+	local previous = ""
+	if isfile("NYX/profiles/commit.txt") then
+		previous = tostring(readfile("NYX/profiles/commit.txt") or ""):gsub("%s+", "")
+	end
+	if previous ~= "" and previous ~= commit then
+		for _, name in ipairs({"assets", "games", "guis", "libraries", "main", "init.lua", "main.lua", "loader.lua", "NewMainScript.lua"}) do
+			wipePath("NYX/" .. name)
+		end
+	end
 	writefile("NYX/profiles/commit.txt", commit)
 end)
 
