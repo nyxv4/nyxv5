@@ -591,16 +591,16 @@ local function remoteSourceUrl(path, ref)
 end
 
 local function remoteLoaderUrl()
-	return shared.NYXBase..'main/init.lua'
+	return shared.NYXBase..'main/main/init.lua'
 end
 
 local function remoteCommitUrl(ref)
-	return shared.NYXApi..'commits/'..encodeRemoteSource(ref)
+	return (shared.NYXApi or '')..'commits/'..encodeRemoteSource(ref)
 end
 
 local function remoteHistoryUrl(limit)
 	local requested = math.clamp(tonumber(limit) or 11, 1, 11)
-	return shared.NYXApi..'commits?sha=main&per_page='..tostring(requested)
+	return (shared.NYXApi or '')..'commits?sha=main&per_page='..tostring(requested)
 end
 
 local function validDownloadedFile(path, body)
@@ -1052,7 +1052,7 @@ end
 configapi.Presets = {
 	Path = profileFolder..'/presetconfigs.json',
 	ClientPath = profileFolder..'/communityclientid.txt',
-	Api = (shared.NYXApi:gsub('/$', ''))
+	Api = ((shared.NYXApi or ''):gsub('/$', ''))
 }
 configapi.Presets.Registry = (isfile(configapi.Presets.Path) and loadJson(configapi.Presets.Path)) or {}
 function configapi.Presets.Base()

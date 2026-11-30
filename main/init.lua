@@ -1,5 +1,6 @@
 local BASE = "https://raw.githubusercontent.com/nyxv4/nyxv5/"
 shared.NYXBase = BASE
+shared.NYXApi = "https://api.github.com/repos/nyxv4/nyxv5/"
 shared.NYXKey = (getgenv and getgenv().script_key) or nil
 
 local commit = "main"
