@@ -7,7 +7,14 @@ run(function()
 	local AimPart
 	local AimSpeed
 	local Smoothness
-	local Shake
+	local ShakeToggle
+	local ShakeGroup
+	local ShakeStartDistance
+	local ShakeMaxDistance
+	local ShakeStrength
+	local ShakeSpeed
+	local ShakeSmoothness
+	local ShakeFadeSpeed
 	local Distance
 	local AngleSlider
 	local StrafeIncrease
@@ -19,6 +26,41 @@ run(function()
 	
 	local rng = Random.new()
 	local cache = setmetatable({}, {__mode = 'k'})
+	local shakeLevel = 0
+	local shakeClock = 0
+	local shakeScreen = nil
+	local shakeSeed = rng:NextNumber() * 1000
+
+	local function shakeProximityTarget()
+		if not shakeScreen then return 0 end
+		local mousePos = inputService.TouchEnabled and (gameCamera.ViewportSize / 2) or inputService:GetMouseLocation()
+		local dist = (shakeScreen - mousePos).Magnitude
+		local inner = math.min(ShakeStartDistance.Value, ShakeMaxDistance.Value)
+		local outer = math.max(ShakeStartDistance.Value, ShakeMaxDistance.Value)
+		if outer <= 0 or dist >= outer then return 0 end
+		if inner <= 0 or dist <= inner or outer <= inner then return 1 end
+		return (outer - dist) / (outer - inner)
+	end
+
+	local function updateShakeLevel(dt)
+		local target = (ShakeToggle and ShakeToggle.Enabled and ShakeStartDistance and ShakeMaxDistance) and shakeProximityTarget() or 0
+		local rate = (target > shakeLevel)
+			and (ShakeSmoothness and ShakeSmoothness.Value or 8)
+			or (ShakeFadeSpeed and ShakeFadeSpeed.Value or 10)
+		shakeLevel += (target - shakeLevel) * (1 - math.exp(-rate * dt))
+		if shakeLevel < 0.001 and target == 0 then shakeLevel = 0 end
+	end
+
+	local function shakeJitter()
+		if shakeLevel <= 0.001 or not ShakeStrength or ShakeStrength.Value <= 0 then return Vector3.zero end
+		local t = shakeClock * (ShakeSpeed and ShakeSpeed.Value or 2.5)
+		local s = ShakeStrength.Value * shakeLevel * 3
+		return Vector3.new(
+			math.noise(t, shakeSeed, 0),
+			math.noise(shakeSeed, t * 0.9, 0),
+			math.noise(t * 0.7, shakeSeed * 0.7, 0)
+		) * s
+	end
 	
 	local function getAim(ent)
 		if AimPart.Value == 'Closest' then
@@ -49,13 +91,13 @@ run(function()
 	local aimfuncs = {
 		Simple = function(localcframe, ent, fps)
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + Vector3.new((rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps)), speed * fps), speed
+			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeJitter() * fps), speed * fps), speed
 		end,
 		Adaptive = function(localcframe, ent, fps)
 			local t = math.min(tick() - started, 1)
 			local prog = t < 0.5 and 4 * t * t * t or 1 - math.pow(-2 * t + 2, 3) / 2
 			local speed = ((AimSpeed.Value * 0.1 * prog) + (1 - prog) + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 5)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + Vector3.new((rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps)), speed * fps), speed
+			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeJitter() * fps), speed * fps), speed
 		end
 	}
 	
@@ -65,7 +107,13 @@ run(function()
 		Function = function(callback)
 			if callback then
 				local rotate = 0
+				shakeLevel = 0
+				shakeClock = 0
+				shakeScreen = nil
 				AimAssist:Clean(runService.PostSimulation:Connect(function(dt)
+					shakeClock += dt
+					shakeScreen = nil
+					updateShakeLevel(dt)
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
 	
@@ -107,6 +155,8 @@ run(function()
 								return
 							end
 							targetinfo.Targets[ent] = tick() + 1
+							local shakeViewport, shakeOnScreen = gameCamera:WorldToViewportPoint(getAim(ent))
+							shakeScreen = (shakeOnScreen and shakeViewport.Z > 0) and Vector2.new(shakeViewport.X, shakeViewport.Y) or nil
 	
 							local firstPerson = entitylib.character.Head.LocalTransparencyModifier == 1
 							local perspective = AimMode.Value
@@ -136,6 +186,9 @@ run(function()
 				end))
 			else
 				lasttarget = nil
+				shakeLevel = 0
+				shakeClock = 0
+				shakeScreen = nil
 				if entitylib.isAlive then
 					entitylib.character.Humanoid.AutoRotate = true
 				end
@@ -197,12 +250,72 @@ run(function()
 			return val == 1 and 'stud' or 'studs'
 		end
 	})
-	Shake = AimAssist:CreateSlider({
-		Name = 'Shake',
+	ShakeGroup = AimAssist:CreateGroup({
+		Name = 'Proximity Shake',
+		Default = true,
+	})
+
+	ShakeToggle = ShakeGroup:CreateToggle({
+		Name = 'Enabled',
+		Default = true,
+		Darker = true,
+	})
+
+	ShakeStartDistance = ShakeGroup:CreateSlider({
+		Name = 'Start distance',
 		Min = 0,
-		Max = 100,
-		Default = 0,
-		Tooltip = 'Adds random jitter to look more human'
+		Max = 500,
+		Default = 50,
+		Darker = true,
+		Tooltip = 'Screen distance (px) where shake is at full strength'
+	})
+
+	ShakeMaxDistance = ShakeGroup:CreateSlider({
+		Name = 'Max distance',
+		Min = 0,
+		Max = 1500,
+		Default = 300,
+		Darker = true,
+		Tooltip = 'Screen distance (px) where shake turns off'
+	})
+
+	ShakeStrength = ShakeGroup:CreateSlider({
+		Name = 'Strength',
+		Min = 0,
+		Max = 10,
+		Default = 2,
+		Darker = true,
+		Tooltip = 'Overall shake intensity, 0 disables'
+	})
+
+	ShakeSpeed = ShakeGroup:CreateSlider({
+		Name = 'Speed',
+		Min = 0.1,
+		Max = 20,
+		Default = 2.5,
+		Decimal = 10,
+		Darker = true,
+		Tooltip = 'Frequency of the shake'
+	})
+
+	ShakeSmoothness = ShakeGroup:CreateSlider({
+		Name = 'Smoothness',
+		Min = 0.5,
+		Max = 20,
+		Default = 8,
+		Decimal = 10,
+		Darker = true,
+		Tooltip = 'How quickly shake fades in'
+	})
+
+	ShakeFadeSpeed = ShakeGroup:CreateSlider({
+		Name = 'Fade speed',
+		Min = 0.5,
+		Max = 30,
+		Default = 12,
+		Decimal = 10,
+		Darker = true,
+		Tooltip = 'How quickly shake fades out'
 	})
 	AngleSlider = AimAssist:CreateSlider({
 		Name = 'Max angle',
