@@ -28,28 +28,7 @@ run(function()
 	local cache = setmetatable({}, {__mode = 'k'})
 	local shakeLevel = 0
 	local shakeClock = 0
-	local shakeScreen = nil
 	local shakeSeed = rng:NextNumber() * 1000
-
-	local function shakeProximityTarget()
-		if not shakeScreen then return 0 end
-		local mousePos = inputService.TouchEnabled and (gameCamera.ViewportSize / 2) or inputService:GetMouseLocation()
-		local dist = (shakeScreen - mousePos).Magnitude
-		local inner = math.min(ShakeStartDistance.Value, ShakeMaxDistance.Value)
-		local outer = math.max(ShakeStartDistance.Value, ShakeMaxDistance.Value)
-		if outer <= 0 or dist >= outer then return 0 end
-		if inner <= 0 or dist <= inner or outer <= inner then return 1 end
-		return (outer - dist) / (outer - inner)
-	end
-
-	local function updateShakeLevel(dt)
-		local target = (ShakeToggle and ShakeToggle.Enabled and ShakeStartDistance and ShakeMaxDistance) and shakeProximityTarget() or 0
-		local rate = (target > shakeLevel)
-			and (ShakeSmoothness and ShakeSmoothness.Value or 8)
-			or (ShakeFadeSpeed and ShakeFadeSpeed.Value or 10)
-		shakeLevel += (target - shakeLevel) * (1 - math.exp(-rate * dt))
-		if shakeLevel < 0.001 and target == 0 then shakeLevel = 0 end
-	end
 
 	local function shakeJitter()
 		if shakeLevel <= 0.001 or not ShakeStrength or ShakeStrength.Value <= 0 then return Vector3.zero end
@@ -109,11 +88,49 @@ run(function()
 				local rotate = 0
 				shakeLevel = 0
 				shakeClock = 0
-				shakeScreen = nil
-				AimAssist:Clean(runService.PostSimulation:Connect(function(dt)
+				local shakeBindName = 'nyxAimAssistShake'
+				AimAssist:Clean(function()
+					pcall(function() runService:UnbindFromRenderStep(shakeBindName) end)
+				end)
+				runService:BindToRenderStep(shakeBindName, Enum.RenderPriority.Camera.Value + 2, function(dt)
+					dt = math.min(dt, 1 / 30)
 					shakeClock += dt
-					shakeScreen = nil
-					updateShakeLevel(dt)
+					local target = 0
+					if ShakeToggle and ShakeToggle.Enabled and ShakeStartDistance and ShakeMaxDistance and entitylib.isAlive and entitylib.List then
+						local inner = math.min(ShakeStartDistance.Value, ShakeMaxDistance.Value)
+						local outer = math.max(ShakeStartDistance.Value, ShakeMaxDistance.Value)
+						local mousePos = inputService.TouchEnabled and (gameCamera.ViewportSize / 2) or inputService:GetMouseLocation()
+						local bestDist = math.huge
+						for _, ent in entitylib.List do
+							local part = ent and ent.RootPart
+							if part and part.Parent and ent.Targetable and entitylib.targetCheck(ent) and entitylib.isVulnerable(ent)
+								and (not ent.Player or (Targets and Targets.Players and Targets.Players.Enabled))
+								and (not ent.NPC or (Targets and Targets.NPCs and Targets.NPCs.Enabled)) then
+								local vp, onScr = gameCamera:WorldToViewportPoint(part.Position)
+								if onScr and vp.Z > 0 then
+									local dist = (Vector2.new(vp.X, vp.Y) - mousePos).Magnitude
+									if dist < bestDist then bestDist = dist end
+								end
+							end
+						end
+						if bestDist < outer then
+							target = (inner <= 0 or bestDist <= inner or outer <= inner) and 1 or (outer - bestDist) / (outer - inner)
+						end
+					end
+					local rate = (target > shakeLevel)
+						and (ShakeSmoothness and ShakeSmoothness.Value or 8)
+						or (ShakeFadeSpeed and ShakeFadeSpeed.Value or 10)
+					shakeLevel += (target - shakeLevel) * (1 - math.exp(-rate * dt))
+					if shakeLevel < 0.001 and target == 0 then shakeLevel = 0 end
+					if shakeLevel <= 0.001 or not ShakeStrength or ShakeStrength.Value <= 0 then return end
+					local t = shakeClock * (ShakeSpeed and ShakeSpeed.Value or 2.5)
+					local amp = math.rad(ShakeStrength.Value * 0.5 * shakeLevel)
+					local yaw = math.noise(t, shakeSeed, 0) * amp
+					local pitch = math.noise(shakeSeed, t * 0.9, 0) * amp
+					local roll = math.noise(t * 0.7, shakeSeed * 0.7, 0) * amp * 0.4
+					gameCamera.CFrame = gameCamera.CFrame * CFrame.Angles(pitch, yaw, roll)
+				end)
+				AimAssist:Clean(runService.PostSimulation:Connect(function(dt)
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
 	
@@ -155,8 +172,6 @@ run(function()
 								return
 							end
 							targetinfo.Targets[ent] = tick() + 1
-							local shakeViewport, shakeOnScreen = gameCamera:WorldToViewportPoint(getAim(ent))
-							shakeScreen = (shakeOnScreen and shakeViewport.Z > 0) and Vector2.new(shakeViewport.X, shakeViewport.Y) or nil
 	
 							local firstPerson = entitylib.character.Head.LocalTransparencyModifier == 1
 							local perspective = AimMode.Value
@@ -188,7 +203,6 @@ run(function()
 				lasttarget = nil
 				shakeLevel = 0
 				shakeClock = 0
-				shakeScreen = nil
 				if entitylib.isAlive then
 					entitylib.character.Humanoid.AutoRotate = true
 				end
