@@ -33,10 +33,11 @@ run(function()
 	local function shakeJitter()
 		if shakeLevel <= 0.001 or not ShakeStrength or ShakeStrength.Value <= 0 then return Vector3.zero end
 		local t = shakeClock * (ShakeSpeed and ShakeSpeed.Value or 2.5)
+		local fine = t * 3.7
 		local s = ShakeStrength.Value * shakeLevel * 3
 		return Vector3.new(
-			math.noise(t, shakeSeed, 0),
-			math.noise(shakeSeed, t * 0.9, 0),
+			math.noise(t, shakeSeed, 0) * 0.65 + math.noise(fine, shakeSeed * 1.31, 0) * 0.35,
+			math.noise(shakeSeed, t * 0.9, 0) * 0.65 + math.noise(shakeSeed * 1.17, fine * 0.9, 0) * 0.35,
 			math.noise(t * 0.7, shakeSeed * 0.7, 0)
 		) * s
 	end
@@ -124,9 +125,10 @@ run(function()
 					if shakeLevel < 0.001 and target == 0 then shakeLevel = 0 end
 					if shakeLevel <= 0.001 or not ShakeStrength or ShakeStrength.Value <= 0 then return end
 					local t = shakeClock * (ShakeSpeed and ShakeSpeed.Value or 2.5)
+					local fine = t * 3.7
 					local amp = math.rad(ShakeStrength.Value * 0.5 * shakeLevel)
-					local yaw = math.noise(t, shakeSeed, 0) * amp
-					local pitch = math.noise(shakeSeed, t * 0.9, 0) * amp
+					local yaw = (math.noise(t, shakeSeed, 0) * 0.65 + math.noise(fine, shakeSeed * 1.31, 0) * 0.35) * amp
+					local pitch = (math.noise(shakeSeed, t * 0.9, 0) * 0.65 + math.noise(shakeSeed * 1.17, fine * 0.9, 0) * 0.35) * amp
 					local roll = math.noise(t * 0.7, shakeSeed * 0.7, 0) * amp * 0.4
 					gameCamera.CFrame = gameCamera.CFrame * CFrame.Angles(pitch, yaw, roll)
 				end)
