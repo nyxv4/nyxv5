@@ -1,54 +1,83 @@
-local BASE = "https://raw.githubusercontent.com/nyxv4/nyxv5/"
-shared.NYXBase = BASE
-shared.NYXApi = "https://api.github.com/repos/nyxv4/nyxv5/"
-shared.NYXKey = (getgenv and getgenv().script_key) or nil
-
-local commit = "main"
-pcall(function()
-	local res = game:HttpGet("https://api.github.com/repos/nyxv4/nyxv5/commits/main", true)
-	local sha = type(res) == "string" and res:match('"sha"%s*:%s*"([0-9a-f]+)"')
-	if sha then commit = sha end
-end)
-shared.NYXCommit = commit
-
-local function wipePath(path)
-	pcall(function()
-		if isfolder and isfolder(path) then
-			if listfiles then
-				for _, file in ipairs(listfiles(path)) do
-					pcall(delfile, file)
-				end
-			end
-			if delfolder then delfolder(path) end
-		elseif isfile and isfile(path) and delfile then
-			delfile(path)
-		end
+local isfile = isfile or function(file)
+	local suc, res = pcall(function()
+		return readfile(file)
 	end)
+	return suc and res ~= nil and res ~= ''
+end
+local delfile = delfile or function(file)
+	writefile(file, '')
 end
 
-pcall(function()
-	if not isfolder("NYX") then makefolder("NYX") end
-	if not isfolder("NYX/profiles") then makefolder("NYX/profiles") end
-	local previous = ""
-	if isfile("NYX/profiles/commit.txt") then
-		previous = tostring(readfile("NYX/profiles/commit.txt") or ""):gsub("%s+", "")
+local function downloadFile(path, func)
+	if not isfile(path) then
+		local suc, res = pcall(function()
+			return game:HttpGet('https://raw.githubusercontent.com/nyxv4/nyxv5/'..readfile('newvape/profiles/commit.txt')..'/'..select(1, path:gsub('newvape/', '')), true)
+		end)
+		if not suc or res == '404: Not Found' then
+			error(res)
+		end
+		if path:find('%.lua') then
+			res = '--This watermark is used to delete the file if its cached, remove it to make the file persist after vape updates.\n'..res
+		end
+		writefile(path, res)
 	end
-	if previous ~= "" and previous ~= commit then
-		for _, name in ipairs({"assets", "games", "guis", "libraries", "main", "init.lua", "main.lua", "loader.lua", "NewMainScript.lua"}) do
-			wipePath("NYX/" .. name)
+	return (func or readfile)(path)
+end
+
+local function wipeFolder(path)
+	if not isfolder(path) then return end
+	for _, file in listfiles(path) do
+		if file:find('loader') then continue end
+		if isfile(file) and select(1, readfile(file):find('--This watermark is used to delete the file if its cached, remove it to make the file persist after vape updates.')) == 1 then
+			delfile(file)
 		end
 	end
-	writefile("NYX/profiles/commit.txt", commit)
-end)
+end
 
-local ok, src = pcall(function()
-	return game:HttpGet(BASE .. "main/main.lua", true)
-end)
-if not ok or type(src) ~= "string" or src == "" then
-	error("[NYX] failed to download main.lua")
+for _, folder in {'newvape', 'newvape/games', 'newvape/profiles', 'newvape/assets', 'newvape/libraries', 'newvape/guis'} do
+	if not isfolder(folder) then
+		makefolder(folder)
+	end
 end
-local chunk, err = loadstring(src, "NYX/main")
-if not chunk then
-	error("[NYX] main.lua compile: " .. tostring(err))
+
+local UPDATE_CHECK_INTERVAL = 0
+local function unixTime()
+	local ok, t = pcall(function()
+		return os.time()
+	end)
+	return ok and t or 0
 end
-chunk()
+
+local function latestCommit()
+	local cached = isfile('newvape/profiles/latest.txt') and readfile('newvape/profiles/latest.txt') or ''
+	local lastCheck = tonumber(isfile('newvape/profiles/lastcheck.txt') and readfile('newvape/profiles/lastcheck.txt') or '') or 0
+	local now = unixTime()
+	if now > 0 and #cached == 40 and cached:match('^%x+$') and now - lastCheck < UPDATE_CHECK_INTERVAL then
+		return cached
+	end
+
+	local ok, res = pcall(function()
+		return game:HttpGet('https://api.github.com/repos/nyxv4/nyxv5/commits/main', true)
+	end)
+	local commit = ok and type(res) == 'string' and res:match('"sha"%s*:%s*"(%x+)"')
+	if commit and #commit == 40 then
+		writefile('newvape/profiles/latest.txt', commit)
+		writefile('newvape/profiles/lastcheck.txt', tostring(now))
+		return commit
+	end
+
+	return 'main'
+end
+
+if not shared.VapeDeveloper then
+	local commit = latestCommit()
+	if commit == 'main' or (isfile('newvape/profiles/commit.txt') and readfile('newvape/profiles/commit.txt') or '') ~= commit then
+		wipeFolder('newvape')
+		wipeFolder('newvape/games')
+		wipeFolder('newvape/guis')
+		wipeFolder('newvape/libraries')
+	end
+	writefile('newvape/profiles/commit.txt', commit)
+end
+
+return loadstring(downloadFile('newvape/main.lua'), 'main')()

@@ -1,4 +1,0 @@
-
-return {
-    lastAttackTime = workspace:GetServerTimeNow()
-}

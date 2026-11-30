@@ -1,1 +1,0 @@
-# NYX BedWars API package
