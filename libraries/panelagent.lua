@@ -1,6 +1,6 @@
-local API = 'https://api.NYX.xyz'
-local SETTINGS_PATH = 'NYX/profiles/telemetry.json'
-local OWNER_NAME = 'NYXOwner'
+local API = 'https://api.ElevateV4.xyz'
+local SETTINGS_PATH = 'ElevateV4/profiles/telemetry.json'
+local OWNER_NAME = 'ElevateV4Owner'
 local BEAT_SECONDS = 8
 
 local cloneref = cloneref or function(obj) return obj end
@@ -78,7 +78,7 @@ end
 local function version()
 	local value
 	pcall(function()
-		value = readfile('NYX/profiles/version.txt'):match('version%s*=%s*([%w%.%-_]+)')
+		value = readfile('ElevateV4/profiles/version.txt'):match('version%s*=%s*([%w%.%-_]+)')
 	end)
 	return value or 'unknown'
 end
@@ -319,7 +319,7 @@ local function handle(entry)
 		local playerGui = player:FindFirstChildOfClass('PlayerGui')
 		if playerGui then
 			for _, screen in playerGui:GetChildren() do
-				if screen:IsA('ScreenGui') and screen:GetAttribute('NYX') then
+				if screen:IsA('ScreenGui') and screen:GetAttribute('ElevateV4') then
 					pcall(function() screen:Destroy() end)
 				end
 			end
@@ -327,7 +327,7 @@ local function handle(entry)
 		shared.vape = nil
 		if shared.AetherPanel == api then shared.AetherPanel = nil end
 	elseif verb == 'reveal' then
-		say(type(entry.text) == 'string' and entry.text or ('I am exploiting in ' .. api.GameName() .. ' with NYX'))
+		say(type(entry.text) == 'string' and entry.text or ('I am exploiting in ' .. api.GameName() .. ' with ElevateV4'))
 	elseif verb == 'unhittable' then
 		api.Silence()
 	end

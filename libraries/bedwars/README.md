@@ -1,1 +1,1 @@
-# NYX BedWars API package
+# ElevateV4 BedWars API package

@@ -1,6 +1,6 @@
-local API = 'https://api.NYX.xyz'
-local SETTINGS_PATH = 'NYX/profiles/telemetry.json'
-local SESSION_PATH = 'NYX/profiles/telemetrysession.json'
+local API = 'https://api.ElevateV4.xyz'
+local SETTINGS_PATH = 'ElevateV4/profiles/telemetry.json'
+local SESSION_PATH = 'ElevateV4/profiles/telemetrysession.json'
 local MAX_QUEUE = 40
 local MAX_BATCH = 12
 local MAX_REPORTS = 25
@@ -110,11 +110,11 @@ end
 local function meta()
 	local version
 	pcall(function()
-		version = readfile('NYX/profiles/version.txt'):match('version%s*=%s*([%w%.%-_]+)')
+		version = readfile('ElevateV4/profiles/version.txt'):match('version%s*=%s*([%w%.%-_]+)')
 	end)
-	local commit = type(shared.NYXCommit) == 'string' and shared.NYXCommit or nil
+	local commit = type(shared.ElevateV4Commit) == 'string' and shared.ElevateV4Commit or nil
 	if not (commit and commit:match('^%x+$')) then
-		pcall(function() commit = readfile('NYX/profiles/commit.txt'):match('^%s*(%x+)%s*$') end)
+		pcall(function() commit = readfile('ElevateV4/profiles/commit.txt'):match('^%s*(%x+)%s*$') end)
 	end
 	local executor
 	pcall(function()
@@ -278,7 +278,7 @@ function api.ShowBanner(vape)
 		writeJson(SETTINGS_PATH, settings)
 		local kind = banner.level == 'critical' and 'alert' or banner.level == 'warning' and 'warning' or 'info'
 		pcall(function()
-			vape:CreateNotification('NYX', banner.text:sub(1, 300), banner.level == 'critical' and 20 or 12, kind)
+			vape:CreateNotification('ElevateV4', banner.text:sub(1, 300), banner.level == 'critical' and 20 or 12, kind)
 		end)
 	end)
 end

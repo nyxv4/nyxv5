@@ -4030,7 +4030,7 @@ function Navigation.newActuator(Context, Config, Observer)
             return
         end
         Logged[Name] = Now + Config.DebugInterval
-        warn(`[NYX] AutoWin brain {Name} | {Reason}`)
+        warn(`[ElevateV4] AutoWin brain {Name} | {Reason}`)
     end
 
     return Actuator

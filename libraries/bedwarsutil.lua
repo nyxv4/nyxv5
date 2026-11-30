@@ -265,7 +265,7 @@ end
 local CLAIM_WINDOW = 1.5
 
 local function priorityFile()
-	return 'NYX/refill-priority.txt'
+	return 'ElevateV4/refill-priority.txt'
 end
 
 function Refill.Priority()
