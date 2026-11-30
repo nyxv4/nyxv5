@@ -9045,20 +9045,6 @@ run(function()
 	    end,
 	    Tooltip = "Adapts sword timing to reduce ghost hits"
 	})
-	local LoadHighHitreg, SaveHighHitreg = HighHitreg.Load, HighHitreg.Save
-	function HighHitreg:Load(Data)
-	    if Data.Version ~= 1 then
-	        Data = table.clone(Data)
-	        Data.Enabled = true
-	    end
-	
-	    LoadHighHitreg(self, Data)
-	end
-	
-	function HighHitreg:Save(Data)
-	    SaveHighHitreg(self, Data)
-	    Data[self.Name].Version = 1
-	end
 	Hitreg = HighHitreg
 	Hitreg.Value = "Stable" -- Stable = continuous 36; Burst handled elsewhere
 	MaxTargets = Killaura:CreateSlider({
@@ -12668,6 +12654,91 @@ run(function()
 	local Mouse
 	local Limit
 	
+	-- Define options first (before heartbeat callback)
+	Targets = AimAssist:CreateTargets({
+		Players = true,
+		Walls = true
+	})
+	
+	AimMode = AimAssist:CreateDropdown({
+		Name = 'Aim perspective',
+		Tooltip = 'How your aim is moved: camera, character, mouse or picked by your view',
+		List = {'First person', 'Third person', 'Dynamic'},
+		Default = 'First person'
+	})
+	Mode = AimAssist:CreateDropdown({
+		Name = 'Mode',
+		List = {'Simple', 'Adaptive'},
+		Tooltip = 'Simple - smooth aiming\nAdaptive - tracks targets more closely',
+		Default = 'Simple'
+	})
+	local methods = {'Angle', 'Damage', 'Distance'}
+	for _, v in sortlist do
+		if not table.find(methods, v) then
+			table.insert(methods, v)
+		end
+	end
+	ClickAim = AimAssist:CreateToggle({
+		Name = 'Click aim',
+		Default = true
+	})
+	Mouse = AimAssist:CreateToggle({Name = 'Require mouse down'})
+	StrafeIncrease = AimAssist:CreateToggle({Name = 'Strafe increase'})
+	BlockBreak = AimAssist:CreateToggle({Name = 'Check block break'})
+	KillauraTarget = AimAssist:CreateToggle({Name = 'Use killaura target'})
+	Limit = AimAssist:CreateToggle({Name = 'Sword only'})
+	AimSpeed = AimAssist:CreateSlider({
+		Name = 'Aim speed',
+		Min = 1,
+		Max = 20,
+		Default = 6
+	})
+	Smoothness = AimAssist:CreateSlider({
+		Name = 'Smoothness',
+		Min = 1,
+		Max = 20,
+		Default = 1,
+		Decimal = 10,
+		Tooltip = 'Softens the aim, 1 leaves it unchanged'
+	})
+	Distance = AimAssist:CreateSlider({
+		Name = 'Distance',
+		Min = 1,
+		Max = 30,
+		Default = 30,
+		Suffix = function(val)
+			return val == 1 and 'stud' or 'studs'
+		end
+	})
+	AngleSlider = AimAssist:CreateSlider({
+		Name = 'Max angle',
+		Min = 1,
+		Max = 360,
+		Default = 70
+	})
+	Limit = AimAssist:CreateToggle({
+		Name = 'Limit to items',
+		Tooltip = 'Only works while holding the item it uses'
+	})
+	Sort = AimAssist:CreateDropdown({
+		Name = 'Target mode',
+		List = methods,
+		Default = 'Angle',
+		Tooltip = TARGET_MODE_TOOLTIP
+	})
+	AimPart = AimAssist:CreateDropdown({
+		Name = 'Target area',
+		List = {'Center', 'Closest'},
+		Default = 'Center'
+	})
+	Shake = AimAssist:CreateSlider({
+		Name = 'Shake',
+		Min = 0,
+		Max = 100,
+		Default = 0,
+		Tooltip = 'Adds random jitter to look more human'
+	})
+	
 	local rng = Random.new()
 	local cache = setmetatable({}, {__mode = 'k'})
 	
@@ -12793,88 +12864,6 @@ run(function()
 			end
 		end,
 		Tooltip = 'Smoothly aims at the closest target while holding a sword'
-	})
-	Targets = AimAssist:CreateTargets({
-		Players = true,
-		Walls = true
-	})
-	
-	AimMode = AimAssist:CreateDropdown({
-		Name = 'Aim perspective',
-		Tooltip = 'How your aim is moved: camera, character, mouse or picked by your view',
-		List = {'First person', 'Third person', 'Dynamic'},
-		Default = 'First person'
-	})
-	Mode = AimAssist:CreateDropdown({
-		Name = 'Mode',
-		List = {'Simple', 'Adaptive'},
-		Tooltip = 'Simple - smooth aiming\nAdaptive - tracks targets more closely',
-		Default = 'Simple'
-	})
-	local methods = {'Angle', 'Damage', 'Distance'}
-	for _, v in sortlist do
-		if not table.find(methods, v) then
-			table.insert(methods, v)
-		end
-	end
-	ClickAim = AimAssist:CreateToggle({
-		Name = 'Click aim',
-		Default = true
-	})
-	Mouse = AimAssist:CreateToggle({Name = 'Require mouse down'})
-	StrafeIncrease = AimAssist:CreateToggle({Name = 'Strafe increase'})
-	BlockBreak = AimAssist:CreateToggle({Name = 'Check block break'})
-	KillauraTarget = AimAssist:CreateToggle({Name = 'Use killaura target'})
-	AimSpeed = AimAssist:CreateSlider({
-		Name = 'Aim speed',
-		Min = 1,
-		Max = 20,
-		Default = 6
-	})
-	Smoothness = AimAssist:CreateSlider({
-		Name = 'Smoothness',
-		Min = 1,
-		Max = 20,
-		Default = 1,
-		Decimal = 10,
-		Tooltip = 'Softens the aim, 1 leaves it unchanged'
-	})
-	Distance = AimAssist:CreateSlider({
-		Name = 'Distance',
-		Min = 1,
-		Max = 30,
-		Default = 30,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-	Shake = AimAssist:CreateSlider({
-		Name = 'Shake',
-		Min = 0,
-		Max = 100,
-		Default = 0,
-		Tooltip = 'Adds random jitter to look more human'
-	})
-	AngleSlider = AimAssist:CreateSlider({
-		Name = 'Max angle',
-		Min = 1,
-		Max = 360,
-		Default = 70
-	})
-	Limit = AimAssist:CreateToggle({
-		Name = 'Limit to items',
-		Tooltip = 'Only works while holding the item it uses'
-	})
-	Sort = AimAssist:CreateDropdown({
-		Name = 'Target mode',
-		List = methods,
-		Default = 'Angle',
-		Tooltip = TARGET_MODE_TOOLTIP
-	})
-	AimPart = AimAssist:CreateDropdown({
-		Name = 'Target area',
-		List = {'Center', 'Closest'},
-		Default = 'Center'
 	})
 end)
 
