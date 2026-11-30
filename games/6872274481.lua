@@ -1719,6 +1719,7 @@ run(function()
 	local Client = require(replicatedStorage.TS.remotes).default.Client
 	local OldGet, OldBreak, OldHit = Client.Get, nil, nil
 
+	local bedwarsOk = pcall(function()
 	bedwars = setmetatable({
 		AbilityController = resolveController('@easy-games/game-core:client/controllers/ability/ability-controller@AbilityController'),
 		AbilityIndicatorUtil = require(replicatedStorage.TS.games.bedwars.items['ability-indicator']['ability-indicator-util']).AbilityIndicatorUtil,
@@ -1887,6 +1888,17 @@ run(function()
 			return rawget(self, ind)
 		end
 	})
+	end)
+	if not bedwarsOk then
+		bedwars = setmetatable({}, {
+			__index = function(self, ind)
+				if Knit and Knit.Controllers then
+					rawset(self, ind, Knit.Controllers[ind])
+				end
+				return rawget(self, ind)
+			end
+		})
+	end
 	getgenv().bedwars = bedwars
 
 	store.readyHold = getgenv().matchDodgeHold or store.readyHold or {Held = false, Claimed = false}
