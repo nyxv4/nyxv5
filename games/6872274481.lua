@@ -9045,6 +9045,20 @@ run(function()
 	    end,
 	    Tooltip = "Adapts sword timing to reduce ghost hits"
 	})
+	local LoadHighHitreg, SaveHighHitreg = HighHitreg.Load, HighHitreg.Save
+	function HighHitreg:Load(Data)
+	    if Data.Version ~= 1 then
+	        Data = table.clone(Data)
+	        Data.Enabled = true
+	    end
+	
+	    LoadHighHitreg(self, Data)
+	end
+	
+	function HighHitreg:Save(Data)
+	    SaveHighHitreg(self, Data)
+	    Data[self.Name].Version = 1
+	end
 	Hitreg = HighHitreg
 	Hitreg.Value = "Stable" -- Stable = continuous 36; Burst handled elsewhere
 	MaxTargets = Killaura:CreateSlider({
