@@ -1,5 +1,7 @@
 repeat task.wait() until game:IsLoaded()
 if shared.vape then shared.vape:Uninject() end
+shared.NYXBase = 'https://raw.githubusercontent.com/nyxv4/nyxv5/'
+shared.NYXApi = 'https://api.github.com/repos/nyxv4/nyxv5/'
 
 -- why do exploits fail to implement anything correctly? Is it really that hard?
 -- wave and volt suck ass
