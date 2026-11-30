@@ -57482,7 +57482,7 @@ run(function()
 		Visible = false
 	})
 	local Methods: {string} = {"Damage", "Distance"}
-	for _, v: string in SortList do
+	for _, v: string in getSortList() do
 		if not table.find(Methods, v) then
 			table.insert(Methods, v)
 		end
@@ -78315,7 +78315,7 @@ run(function()
 	    Visible = false
 	})
 	local Methods: {string} = {"Damage", "Distance"}
-	for _, v: string in SortList do
+	for _, v: string in getSortList() do
 	    if not table.find(Methods, v) then
 	        table.insert(Methods, v)
 	    end

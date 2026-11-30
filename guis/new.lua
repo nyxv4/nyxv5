@@ -1334,6 +1334,7 @@ components = {
 		end
 		
 		function optionapi:SetValue(value, pos, final)
+			if value == nil then return end
 			if tonumber(value) == math.huge or value ~= value then return end
 			local check = self.Value ~= value
 			self.Value = value
@@ -1784,6 +1785,7 @@ components = {
 		end
 		
 		function optionapi:SetValue(val, enter)
+			if val == nil then return end
 			self.Value = val
 			box.Text = val
 			optionsettings.Function(enter)
@@ -2382,6 +2384,7 @@ components = {
 		end
 		
 		function optionapi:SetValue(max, value)
+			if value == nil then return end
 			if tonumber(value) == math.huge or value ~= value then return end
 			self[max and 'ValueMax' or 'ValueMin'] = value
 			valuebutton.Text = self.ValueMax
