@@ -76,6 +76,15 @@ if not shared.VapeDeveloper then
 		wipeFolder('newvape/games')
 		wipeFolder('newvape/guis')
 		wipeFolder('newvape/libraries')
+		if isfolder('newvape/assets') then
+			for _, file in listfiles('newvape/assets') do
+				if isfile(file) then delfile(file) end
+			end
+		end
+		if isfile('newvape/init.lua') then delfile('newvape/init.lua') end
+		if isfile('newvape/main.lua') then delfile('newvape/main.lua') end
+		if isfile('newvape/loader.lua') then delfile('newvape/loader.lua') end
+		if isfile('newvape/NewMainScript.lua') then delfile('newvape/NewMainScript.lua') end
 	end
 	writefile('newvape/profiles/commit.txt', commit)
 end
