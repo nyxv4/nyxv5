@@ -7881,7 +7881,6 @@ run(function()
 	local AttackSpeed
 	local HighHitreg
 	local Hitreg
-	local AttackEntityHitregIndex
 	local BurstHits
 	local BurstDelay
 	local AngleSlider
@@ -8202,18 +8201,6 @@ run(function()
 	            HitregTiming.Peak = 0
 	            HitregTiming.PeakUntil = 0
 	            OldSwing = PreviousSwing
-
-	            local attackEntity = bedwars.SwordController and bedwars.SwordController.attackEntity
-	            AttackEntityHitregIndex = nil
-	            if attackEntity then
-	                local constants = debug.getconstants(attackEntity)
-	                local idx = table.find(constants, 'multiHitCheckDurationSec')
-	                if idx then
-	                    debug.setconstant(attackEntity, idx, 'damage')
-	                    AttackEntityHitregIndex = idx
-	                end
-	            end
-
 	            Hook = function(self, SwordMeta, Charged, Config)
 	                if not Killaura.Enabled or SwingHook ~= Hook then
 	                    return PreviousSwing(self, SwordMeta, Charged, Config)
@@ -8927,13 +8914,6 @@ run(function()
 	            HitregTiming.Peak = 0
 	            HitregTiming.PeakUntil = 0
 	            HitDeadline, TransitMin, ConfirmMin = 0, nil, nil
-	            if AttackEntityHitregIndex then
-	                local attackEntityOff = bedwars.SwordController and bedwars.SwordController.attackEntity
-	                if attackEntityOff then
-	                    pcall(debug.setconstant, attackEntityOff, AttackEntityHitregIndex, 'multiHitCheckDurationSec')
-	                end
-	                AttackEntityHitregIndex = nil
-	            end
 	            for _, v: BoxHandleAdornment in Boxes do
 	                if vape.ThreadFix then
 	                    setthreadidentity(8)
