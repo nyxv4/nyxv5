@@ -88,6 +88,39 @@ local function ensureParentFolder(path)
 	end
 end
 
+pcall(function()
+	local api = shared.ElevateV4Api or 'https://api.github.com/repos/nyxv4/nyxv5/'
+	local commitFile = 'ElevateV4/profiles/commit.txt'
+	local ok, res = pcall(function()
+		return game:HttpGet(api..'commits/main', true)
+	end)
+	local latest = ok and type(res) == 'string' and res:match('"sha"%s*:%s*"(%x+)"')
+	if not latest then return end
+	local installed = ''
+	if isfile(commitFile) then
+		local okRead, body = pcall(readfile, commitFile)
+		if okRead and type(body) == 'string' then
+			installed = body:gsub('%s+', '')
+		end
+	end
+	if installed == latest then return end
+	for _, folder in {'ElevateV4/games', 'ElevateV4/guis', 'ElevateV4/libraries', 'ElevateV4/assets'} do
+		if isfolder(folder) then
+			if delfolder then
+				pcall(delfolder, folder)
+			elseif listfiles then
+				for _, f in listfiles(folder) do
+					if isfile(f) then pcall(delfile, f) end
+				end
+			end
+			pcall(makefolder, folder)
+		end
+	end
+	ensureParentFolder(commitFile)
+	pcall(writefile, commitFile, latest)
+	shared.ElevateV4Commit = latest
+end)
+
 local function downloadFile(path, func)
 	if not isfile(path) then
 		local suc, res = pcall(function()
