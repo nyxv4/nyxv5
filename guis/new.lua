@@ -3195,6 +3195,9 @@ components = {
 
 		for name, component in components do
 			groupapi['Create'..name] = function(_, settings)
+				if mainapi.ThreadFix then
+					setthreadidentity(8)
+				end
 				settings = settings or {}
 				if settings.Darker == nil then
 					settings.Darker = true
@@ -3352,6 +3355,9 @@ components = {
 
 			for name, component in components do
 				sub['Create'..name] = function(_, settings)
+					if mainapi.ThreadFix then
+						setthreadidentity(8)
+					end
 					settings = settings or {}
 					if settings.Darker == nil then settings.Darker = true end
 					local option = mainapi:AttachContextualOption(component(settings, body, sub), settings)
@@ -4046,6 +4052,9 @@ function mainapi:CreateGUI()
 
 		for i, v in components do
 			optionapi['Create'..i] = function(_, settings)
+				if mainapi.ThreadFix then
+					setthreadidentity(8)
+				end
 				return v(settings, settingschildren, categoryapi)
 			end
 		end
@@ -4620,6 +4629,9 @@ function mainapi:CreateGUI()
 end
 
 function mainapi:CreateCategory(categorysettings)
+	if self.ThreadFix then
+		setthreadidentity(8)
+	end
 	local categoryapi = {
 		Type = 'Category',
 		Expanded = false
@@ -4698,6 +4710,9 @@ function mainapi:CreateCategory(categorysettings)
 	windowlist.Parent = children
 
 	function categoryapi:CreateModule(modulesettings)
+		if mainapi.ThreadFix then
+			setthreadidentity(8)
+		end
 		mainapi:Remove(modulesettings.Name)
 		local moduleapi = {
 			Enabled = false,
@@ -4870,6 +4885,9 @@ function mainapi:CreateCategory(categorysettings)
 
 		for i, v in components do
 			moduleapi['Create'..i] = function(_, optionsettings)
+				if mainapi.ThreadFix then
+					setthreadidentity(8)
+				end
 				return v(optionsettings, modulechildren, moduleapi)
 			end
 		end
@@ -5209,6 +5227,9 @@ function mainapi:CreateOverlay(categorysettings)
 
 	for i, v in components do
 		categoryapi['Create'..i] = function(self, optionsettings)
+			if mainapi.ThreadFix then
+				setthreadidentity(8)
+			end
 			return v(optionsettings, children, categoryapi)
 		end
 	end
@@ -5257,6 +5278,9 @@ function mainapi:CreateOverlay(categorysettings)
 end
 
 function mainapi:CreateCategoryList(categorysettings)
+	if self.ThreadFix then
+		setthreadidentity(8)
+	end
 	local categoryapi = {
 		Type = 'CategoryList',
 		Expanded = false,
@@ -5721,6 +5745,9 @@ function mainapi:CreateCategoryList(categorysettings)
 
 	for i, v in components do
 		categoryapi['Create'..i] = function(self, optionsettings)
+			if mainapi.ThreadFix then
+				setthreadidentity(8)
+			end
 			return v(optionsettings, childrentwo, categoryapi)
 		end
 	end
@@ -5993,6 +6020,9 @@ function mainapi:CreateLegit()
 	table.insert(mainapi.Windows, window)
 
 	function legitapi:CreateModule(modulesettings)
+		if mainapi.ThreadFix then
+			setthreadidentity(8)
+		end
 		mainapi:Remove(modulesettings.Name)
 		local moduleapi = {
 			Enabled = false,
@@ -6210,6 +6240,9 @@ function mainapi:CreateLegit()
 
 		for i, v in components do
 			moduleapi['Create'..i] = function(_, optionsettings)
+				if mainapi.ThreadFix then
+					setthreadidentity(8)
+				end
 				return v(optionsettings, settingschildren, moduleapi)
 			end
 		end

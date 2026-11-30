@@ -16,6 +16,9 @@ local run = function(func, timeout)
 	local started = tick()
 	local lastError
 	repeat
+		if shared.vape.ThreadFix then
+			setthreadidentity(8)
+		end
 		local success, result = xpcall(func, debug and debug.traceback or tostring)
 		if success then
 			return result
@@ -7534,7 +7537,7 @@ run(function()
 					textLabel.TextColor3 = Color3.new(1, 1, 1)
 					textLabel.TextSize = 18
 					textLabel.RichText = true
-					textLabel.FontFace = vape.Libraries.uipallet.FontDisplay
+					textLabel.FontFace = vape.Libraries.uipallet.Font
 					textLabel.Visible = v12.Enabled
 					textLabel.Parent = vape.gui
 					clone = textLabel:Clone()
@@ -70354,7 +70357,7 @@ run(function()
 			textLabel.BackgroundColor3 = Color3.new()
 			textLabel.BackgroundTransparency = 1
 			textLabel.BorderSizePixel = 0
-			textLabel.FontFace = uipallet.FontBold
+			textLabel.FontFace = uipallet.FontSemiBold
 			textLabel.Text = tostring(k)
 			textLabel.TextColor3 = Color3.new(1, 1, 1)
 			textLabel.TextSize = 9
@@ -78022,7 +78025,7 @@ run(function()
 end)
 
 
-Run(function()
+run(function()
 	local AutoCaitlyn
 	local Mode
 	local TargetMode
@@ -84633,7 +84636,7 @@ run(function()
 end)
 
 
-Run(function()
+run(function()
 	local KitESP
 	local Background
 	local Color = {}
