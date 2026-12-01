@@ -26,3 +26,4 @@ run(function()
 		Tooltip = 'Uses Berserker Rage when you are near an enemy bed'
 	})
 end)
+

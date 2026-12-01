@@ -84,3 +84,4 @@ run(function()
 		Function = ApplyAll
 	})
 end)
+

@@ -26,3 +26,4 @@ run(function()
 		NPCs = false
 	})
 end)
+

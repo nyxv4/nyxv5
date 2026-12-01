@@ -141,3 +141,4 @@ run(function()
 		if Color and Color.Object then Color.Object.Visible = Background.Enabled end
 	end)
 end)
+

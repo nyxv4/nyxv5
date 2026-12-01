@@ -226,7 +226,7 @@ run(function()
 			return false
 		end
 		local killaura = vape.Modules.Killaura
-		local hitreg = killaura and killaura.Options["High hitreg"]
+		local hitreg = killaura and killaura.Options["Max Hitreg"]
 		local attacking = killaura and killaura.Enabled and hitreg and hitreg.Enabled and store.attacking or false
 		local lastAttack = bedwars.SwordController.lastAttack
 		local n2 = workspace:GetServerTimeNow() - lastAttack
@@ -424,3 +424,4 @@ run(function()
 		Tooltip = 'Lifts your hitbox out of enemy reach while you can still hit them',
 	})
 end)
+

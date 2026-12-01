@@ -299,3 +299,4 @@ run(function()
     })
     Check = AntiLasso:CreateToggle({Name = 'Only when targeting'})
 end)
+

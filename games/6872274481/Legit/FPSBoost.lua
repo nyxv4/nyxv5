@@ -605,9 +605,7 @@ run(function()
 		Scan()
 	end
 
-	NoTextures = Main:Part({
-		Label = 'No textures',
-		Default = false,
+	NoTextures = vape.Categories.World:CreateModule({
 		Name = "NoTextures",
 		Function = function(Callback: boolean)
 			if Callback then
@@ -813,3 +811,4 @@ run(function()
 end)
 
 end)
+

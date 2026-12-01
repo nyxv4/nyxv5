@@ -79,3 +79,4 @@ run(function()
 	OnlySwinging = AutoAgni:CreateToggle({Name = 'Only while swinging'})
 	Clutch = AutoAgni:CreateToggle({Name = 'Clutch', Default = true, Tooltip = 'Uses Agni when falling into the void'})
 end)
+

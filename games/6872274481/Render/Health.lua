@@ -33,3 +33,4 @@ run(function()
 	Tooltip = 'Shows your health in the centre of your screen'
     })
 end)
+

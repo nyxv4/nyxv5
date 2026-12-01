@@ -638,3 +638,4 @@ run(function()
 
     setSettingsVisible()
 end)
+

@@ -29,3 +29,4 @@ run(function()
 	})
 	Hitreg = HitregAdjuster:CreateTwoSlider({Name = 'Hitreg', Min = 1, Max = 36, DefaultMin = 35, DefaultMax = 35, Suffix = ' hits / 10s'})
 end)
+

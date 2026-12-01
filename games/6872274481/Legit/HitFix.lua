@@ -49,3 +49,4 @@ run(function()
         Tooltip = 'Fixes sword hit detection'
     })
 end)
+

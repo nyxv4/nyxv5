@@ -265,7 +265,7 @@ run(function()
             CustomHealth.Enabled and customHealthbar or nil,
             AutoTool.Enabled,
             only and heldHits or breakmethods.Health,
-            legit and Angle.Value or 360,
+            legit and (ViewAngle and ViewAngle.Value or Angle.Value) or 360,
             legit and isVisible or nil,
             {Legit = legit, HeldOnly = only, Direct = direct, Range = breakRange()}
         )
@@ -411,7 +411,7 @@ run(function()
                 end)
 
                 repeat
-                    task.wait(1 / UpdateRate.Value)
+                    task.wait(math.max(1 / UpdateRate.Value, (BreakSpeed and BreakSpeed.Value) or 0))
                     if not Breaker.Enabled then break end
                     if entitylib.isAlive then
                         local localPosition = entitylib.character.RootPart.Position
@@ -559,9 +559,54 @@ run(function()
         Name = 'Auto Tool',
         Tooltip = 'Uses the best tool you own for each block'
     })
+
+    ClosestBreak = Breaker:CreateToggle({
+        Name = 'Closest break',
+        Default = false,
+        Tooltip = 'Always pick the block nearest your crosshair (through players)'
+    })
+    SmartBreak = Breaker:CreateToggle({
+        Name = 'Smart Break',
+        Default = true,
+        Tooltip = 'Prioritize low health blocks and visible beds'
+    })
+    ViewAngle = Breaker:CreateSlider({
+        Name = 'View angle',
+        Min = 5,
+        Max = 180,
+        Default = 60,
+        Suffix = 'degrees',
+        Darker = true,
+        Tooltip = 'How far off crosshair a block can sit in legit mode'
+    })
+    BreakSpeed = Breaker:CreateSlider({
+        Name = 'Break speed',
+        Min = 0,
+        Max = 0.3,
+        Default = 0.15,
+        Decimal = 100,
+        Tooltip = 'Wait between hits (lower = faster)'
+    })
+    PlayerCheck = Breaker:CreateToggle({
+        Name = 'Player check',
+        Default = false,
+        Tooltip = 'Skip blocks when a player is near them'
+    })
+    -- extra block types Motion had
+    if Targets and Targets.List then
+        pcall(function()
+            for _, extra in {'Snow', 'Pinata', 'Crops'} do
+                if not table.find(Targets.List, extra) then
+                    table.insert(Targets.List, extra)
+                end
+            end
+        end)
+    end
+
     LimitItem = Breaker:CreateToggle({
         Name = 'Limit to items',
         Tooltip = 'Only works while holding the item it uses'
     })
 
 end)
+

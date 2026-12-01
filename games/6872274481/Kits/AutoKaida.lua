@@ -187,3 +187,4 @@ run(function()
 	Mouse = AutoKaida:CreateToggle({Name = 'Require mouse down'})
 	GUI = AutoKaida:CreateToggle({Name = 'GUI check'})
 end)
+

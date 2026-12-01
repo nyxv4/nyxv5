@@ -47,7 +47,7 @@ run(function()
 	local InventoryArmor, InventoryEmpty, InventoryColor
 	local Callbacks = {}
 	local InventoryESP = vape.Categories.Render:CreateModule({
-		Name = 'InventoryESP',
+		Name = 'Target Inventory Panel',
 		Function = function(callback)
 			Inventory:Set(callback)
 			for _, setting in {InventoryArmor,
@@ -274,3 +274,4 @@ run(function()
 		Inventory:Restart()
 	end
 end)
+

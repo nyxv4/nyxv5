@@ -74,3 +74,4 @@ run(function()
 		Tooltip = 'Only targets Killaura is attacking'
 	})
 end)
+

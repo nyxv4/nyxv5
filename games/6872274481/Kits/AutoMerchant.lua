@@ -37,3 +37,4 @@ run(function()
 		Tooltip = 'Stops rerolling outside a real match'
 	})
 end)
+

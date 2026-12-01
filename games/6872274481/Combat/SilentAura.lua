@@ -546,3 +546,4 @@ run(function()
 		v28 = v26:CreateColorSlider({ Name = "Attack color", Darker = true, DefaultOpacity = 0.5 })
 		v21 = v11:CreateToggle({ Name = "Limit to items" })
 	end)
+

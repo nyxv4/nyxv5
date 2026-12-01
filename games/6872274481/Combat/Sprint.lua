@@ -63,3 +63,4 @@ run(function()
         Tooltip = 'Keeps you sprinting while you move'
     })
 end)
+

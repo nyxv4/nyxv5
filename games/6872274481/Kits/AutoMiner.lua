@@ -118,3 +118,4 @@ run(function()
 		Tooltip = 'Plays the mining swing'
 	})
 end)
+

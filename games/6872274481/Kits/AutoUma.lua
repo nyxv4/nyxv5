@@ -154,3 +154,4 @@ run(function()
 	})
 	Emerald, Diamond = flag(Drops, 'Emerald'), flag(Drops, 'Diamond')
 end)
+

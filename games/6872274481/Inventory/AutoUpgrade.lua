@@ -155,3 +155,4 @@ run(function()
 
 	refreshCatalog()
 end)
+

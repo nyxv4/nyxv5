@@ -35,3 +35,4 @@ run(function()
     })
     Color = ChatNameColor:CreateColorSlider({Name = 'Colour', Function = apply})
 end)
+

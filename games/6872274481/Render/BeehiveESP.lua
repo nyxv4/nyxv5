@@ -136,3 +136,4 @@ run(function()
 	Callbacks.BeehiveTransparency = Callbacks.BeehiveColor
 	Callbacks.BeehiveScale = Callbacks.BeehiveColor
 end)
+

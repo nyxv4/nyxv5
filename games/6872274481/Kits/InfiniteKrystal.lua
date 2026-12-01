@@ -126,3 +126,4 @@ run(function()
 		Tooltip = 'Freezes enemy bed defenses when you are next to them'
 	})
 end)
+

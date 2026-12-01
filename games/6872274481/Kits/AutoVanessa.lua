@@ -19,3 +19,4 @@ run(function()
 		Tooltip = 'Instantly charges your bow and enables triple shot'
 	})
 end)
+

@@ -75,3 +75,4 @@ run(function()
 		Tooltip = 'Ascends when an enemy is close'
 	})
 end)
+

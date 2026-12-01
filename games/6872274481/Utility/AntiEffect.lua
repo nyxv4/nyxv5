@@ -72,3 +72,4 @@ run(function()
 		Tooltip = 'Removes coloured screen borders from effects'
 	})
 end)
+

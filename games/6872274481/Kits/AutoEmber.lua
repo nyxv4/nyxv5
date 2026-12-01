@@ -55,3 +55,4 @@ run(function()
 	})
 	Limit = AutoEmber:CreateToggle({Name = 'Limit to item'})
 end)
+

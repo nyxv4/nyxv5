@@ -90,3 +90,4 @@ run(function()
     })
     LimitItems = AutoBuildUp:CreateToggle({Name = 'Limit to items', Tooltip = 'Only works while holding the item it uses'})
 end)
+

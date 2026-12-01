@@ -65,6 +65,22 @@ local assetfunction = getcustomasset
 
 local vape = shared.vape
 
+-- AeroV4 NameTags and other imported visuals expect this shared team palette.
+local aeroTeamColors = getgenv().aeroTeamColors
+if type(aeroTeamColors) ~= 'table' then
+	aeroTeamColors = {
+		[1] = {name = 'blue', color = Color3.fromRGB(85, 150, 255)},
+		[2] = {name = 'orange', color = Color3.fromRGB(255, 150, 50)},
+		[3] = {name = 'pink', color = Color3.fromRGB(255, 100, 200)},
+		[4] = {name = 'yellow', color = Color3.fromRGB(255, 255, 50)},
+		[5] = {name = 'brown', color = Color3.fromRGB(139, 69, 19)},
+		[6] = {name = 'white', color = Color3.fromRGB(255, 255, 255)},
+		[7] = {name = 'cyan', color = Color3.fromRGB(120, 255, 255)},
+		[8] = {name = 'purple', color = Color3.fromRGB(180, 90, 255)}
+	}
+	getgenv().aeroTeamColors = aeroTeamColors
+end
+
 local entitylib = vape.Libraries.entity
 local targetinfo = vape.Libraries.targetinfo
 local sessioninfo = vape.Libraries.sessioninfo
@@ -75,29 +91,51 @@ local whitelist = vape.Libraries.whitelist
 local prediction = vape.Libraries.prediction
 local getfontsize = vape.Libraries.getfontsize
 local getcustomasset = vape.Libraries.getcustomasset
-if not vape.Libraries.swordtiming then
-	local timing = {
-		SafeSpacing = 0.296,
-		HighSpacing = 0.2925,
-		HitFloor = 0.285,
-		GapFloor = 0.2915,
-		ArrivalFloor = 0.2747,
-		CooldownCorrection = (0.017999999225139618 / 10) + 0.013412
+vape.Libraries.swordtiming = (function()
+	local SwordTiming = {
+	    SafeSpacing = 0.296,
+	    HighSpacing = 0.285, -- was 0.2925 — too slow for 36
+	    HitFloor = 0.285,
+	    GapFloor = 0.285,
+	    ArrivalFloor = 0.2747,
+	    CooldownCorrection = (0.017999999225139618 / 10) + 0.013412
 	}
-	local weaponSpacing = {[0.21] = 0.229, [0.25] = 0.249, [0.35] = 0.345, [0.4] = 0.341, [0.6] = 0.63}
-	function timing.Calculate(speed, fury, high, budget, hits)
-		local stock = speed == 0.3
-		local normal = high and timing.HighSpacing or timing.SafeSpacing
-		local spacing = stock and normal or weaponSpacing[speed] or speed + 0.03
-		if hits and hits ~= 35 then spacing = math.max(spacing, 10 / math.max(hits - 1, 1)) end
-		spacing = math.max(spacing * fury, budget)
-		local scale = spacing / (stock and normal or timing.SafeSpacing)
-		local gap = (scale < 1 and timing.GapFloor or timing.HitFloor) * scale
-		if stock and high then gap = math.max(gap, timing.GapFloor * fury, budget) end
-		return spacing, scale, gap, math.max(speed * fury - timing.CooldownCorrection, 0), stock
+	local WeaponSpacing: {[number]: number} = {
+	    [0.21] = 0.229,
+	    [0.25] = 0.249,
+	    [0.35] = 0.345,
+	    [0.4] = 0.341,
+	    [0.6] = 0.63
+	}
+
+	function SwordTiming.Calculate(Speed: number, Fury: number, High: boolean, Budget: number, Hits: number?)
+	    local Stock: boolean = Speed == 0.3
+	    -- 36 hits / 10s needs interval <= 10/35 ≈ 0.2857 (HitFloor)
+	    local Normal: number = High and SwordTiming.HitFloor or SwordTiming.SafeSpacing
+	    local Spacing: number = Stock and Normal or WeaponSpacing[Speed] or Speed + 0.03
+	    if Hits then
+	        local TargetInterval: number = 10 / math.max(Hits - 1, 1)
+	        if Hits >= 36 then
+	            Spacing = math.min(Spacing, TargetInterval)
+	        elseif Hits ~= 35 then
+	            Spacing = math.max(Spacing, TargetInterval)
+	        end
+	    end
+	    Spacing = math.max(Spacing * Fury, Budget * 0) -- Budget only floors via Gap, never stretch 36 pacing
+	    if High and Stock then
+	        Spacing = math.min(Spacing, SwordTiming.HitFloor)
+	    end
+	    Spacing = math.max(Spacing, Budget > 0 and math.min(Budget, SwordTiming.HitFloor) or Spacing)
+	    local Scale: number = Spacing / (Stock and (High and SwordTiming.HitFloor or SwordTiming.SafeSpacing) or SwordTiming.SafeSpacing)
+	    local Gap: number = SwordTiming.HitFloor * Scale
+	    if Stock and High then
+	        Gap = math.min(math.max(Gap, Budget > 0 and math.min(Budget, SwordTiming.HitFloor) or Gap), SwordTiming.HitFloor)
+	    end
+	    return Spacing, Scale, Gap, math.max(Speed * Fury - SwordTiming.CooldownCorrection, 0), Stock
 	end
-	vape.Libraries.swordtiming = timing
-end
+
+	return SwordTiming
+end)()
 if not vape.Libraries.auraanims then
 	local function keyframe(x, y, z, time)
 		return {CFrame = CFrame.Angles(math.rad(x), math.rad(y), math.rad(z)), Time = time}
@@ -1364,6 +1402,13 @@ run(function()
 				else
 					entity.Targetable = entitylib.targetCheck(entity)
 					if plr ~= nil then
+						local function deviceAttributeChanged()
+							entitylib.Events.EntityUpdated:Fire(entity)
+						end
+						table.insert(entity.Connections, plr:GetAttributeChangedSignal('UserInputType'):Connect(deviceAttributeChanged))
+						table.insert(entity.Connections, char:GetAttributeChangedSignal('UserInputType'):Connect(deviceAttributeChanged))
+					end
+					if plr ~= nil then
 						table.insert(entity.Connections, hum.AnimationPlayed:Connect(function(track)
 							entitylib.Events.AnimationPlayed:Fire(plr, track)
 						end))
@@ -1405,8 +1450,9 @@ run(function()
 						end
 
 						task.delay(0.1, function()
-							if bedwars.getInventory then
+							if bedwars.getInventory and plr.Parent then
 								store.inventories[plr] = bedwars.getInventory(plr)
+								entitylib.Events.EntityUpdated:Fire(entity)
 							end
 						end)
 					end
@@ -1719,10 +1765,12 @@ run(function()
 		Handler = (function()
 			local cache = {}
 			local api = {}
-			local limits = {}
+			local limits, limitKnown = {}, {}
 
 			local function rateLimit(remoteName)
-				if limits[remoteName] then return limits[remoteName] end
+				if limits[remoteName] then
+					return limits[remoteName], limitKnown[remoteName] == true
+				end
 				local found = false
 				pcall(function()
 					local remotes = require(replicatedStorage.TS.remotes).default
@@ -1743,13 +1791,20 @@ run(function()
 						end
 					end
 				end)
+				limitKnown[remoteName] = found ~= false
 				limits[remoteName] = found or 60 / 0.289
-				return limits[remoteName]
+				return limits[remoteName], limitKnown[remoteName] == true
 			end
 
 			function api:Get(remoteName)
 				local entry = cache[remoteName]
-				if entry then return entry end
+				if entry then
+					-- Refresh the accessor for remote entries cached by earlier modules.
+					entry.GetRateLimit = function()
+						return rateLimit(remoteName)
+					end
+					return entry
+				end
 
 				local ok, remote = pcall(function()
 					return bedwars.Client:Get(remoteName)
@@ -4789,3 +4844,15 @@ local function aetherPortCreateDecoy(followHorizontal)
     end
     return decoy
 end
+
+pcall(function()
+	if vape and not vape.Categories.Minigames then
+		local ok = pcall(function()
+			vape:CreateCategory({ Name = 'Minigames', Icon = getcustomasset('ElevateV4/assets/new/worldicon.png'), Size = UDim2.fromOffset(14, 14) })
+		end)
+		if not ok then
+			vape.Categories.Minigames = vape.Categories.World or vape.Categories.Utility
+		end
+	end
+end)
+

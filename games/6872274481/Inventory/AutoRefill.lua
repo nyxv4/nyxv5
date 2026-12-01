@@ -119,3 +119,4 @@ run(function()
 		Tooltip = 'Stops refilling during fights'
 	})
 end)
+

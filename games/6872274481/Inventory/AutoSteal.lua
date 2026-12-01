@@ -141,3 +141,4 @@ run(function()
         Tooltip = 'Only loots while a chest screen is open'
     })
 end)
+

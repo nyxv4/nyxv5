@@ -189,3 +189,4 @@ run(function()
 		if Color and Color.Object then Color.Object.Visible = (ESP.Enabled and Background.Enabled) end
 	end)
 end)
+

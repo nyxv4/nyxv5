@@ -88,3 +88,4 @@ run(function()
 		Tooltip = 'Collectables to pick up'
 	})
 end)
+

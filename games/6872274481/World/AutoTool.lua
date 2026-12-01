@@ -74,3 +74,4 @@ run(function()
         Tooltip = 'Selects the right tool for what you are mining'
     })
 end)
+

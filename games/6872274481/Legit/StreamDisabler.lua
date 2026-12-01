@@ -130,3 +130,4 @@ run(function()
 		Tooltip = "Disables people's Streamer Modes"
 	})
 end)
+

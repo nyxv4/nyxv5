@@ -50,3 +50,4 @@ run(function()
 		Decimal = 100
 	})
 end)
+

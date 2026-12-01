@@ -190,3 +190,4 @@ run(function()
     })
     Limit = BedAssist:CreateToggle({Name = 'Limit to item', Default = true})
 end)
+

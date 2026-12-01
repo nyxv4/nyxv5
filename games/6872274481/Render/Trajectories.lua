@@ -377,3 +377,4 @@ run(function()
 		Tooltip = 'Hides the game\'s aim line and hit marker'
 	})
 end)
+

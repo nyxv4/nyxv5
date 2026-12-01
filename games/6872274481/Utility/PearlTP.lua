@@ -136,3 +136,4 @@ run(function()
 	Limit = PearlTP:CreateToggle({Name = 'Limit to item', Tooltip = 'Only works while holding the item it uses'})
 	SwitchBack = PearlTP:CreateToggle({Name = 'Switch back', Default = true, Tooltip = 'Switches back to your last item afterwards'})
 end)
+

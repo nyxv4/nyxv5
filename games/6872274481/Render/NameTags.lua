@@ -22,6 +22,87 @@ run(function()
 	local getfontbounds = function(text, size, font)
 		return getfontsize(text, size, font, Vector2.new(100000, 100000))
 	end
+
+	local function getDeviceType(ent)
+		local player = ent and ent.Player
+		local character = ent and ent.Character
+		local value = player and player:GetAttribute('UserInputType')
+		if value == nil and character then
+			value = character:GetAttribute('UserInputType')
+		end
+		if type(value) ~= 'string' then return nil end
+		value = value:upper():gsub('%s+', '')
+		if value == 'PC' then return 'PC' end
+		if value == 'MOBILE' then return 'MOBILE' end
+		if value == 'GAMEPAD' then return 'GAMEPAD' end
+		return nil
+	end
+
+	local function getDeviceSuffix(ent, richText)
+		local device = getDeviceType(ent)
+		if not device then return '' end
+		local icons = {
+			PC = '🖥️',
+			MOBILE = '📱',
+			GAMEPAD = '🎮'
+		}
+		local icon = icons[device]
+		if not icon then return '' end
+		if richText then
+			return ' <font color="rgb(165, 195, 255)">' .. icon .. '</font>'
+		end
+		return ' ' .. icon
+	end
+
+	local function itemTypeFromValue(value)
+		if typeof(value) == 'Instance' then return value.Name end
+		if type(value) == 'string' then return value end
+		return ''
+	end
+
+	local function updateEquipment(ent, nametag)
+		if not ent or not ent.Player or not nametag then return end
+		local inventory = store.inventories[ent.Player]
+		local armor = {}
+
+		for _, item in (inventory and inventory.armor or {}) do
+			local itemmeta = type(item) == 'table' and bedwars.ItemMeta[item.itemType]
+			if itemmeta and itemmeta.armor then
+				armor[itemmeta.armor.slot] = item
+			end
+		end
+
+		-- Read replicated character slots as a fallback before the inventory cache fills.
+		for slot = 0, 2 do
+			if not armor[slot] then
+				local object = ent.Character and ent.Character:FindFirstChild('ArmorInvItem_' .. slot)
+				local itemType = itemTypeFromValue(object and object.Value)
+				if itemType ~= '' then armor[slot] = {itemType = itemType} end
+			end
+		end
+
+		local hand = inventory and inventory.hand
+		if not hand then
+			local object = ent.Character and ent.Character:FindFirstChild('HandInvItem')
+			local itemType = itemTypeFromValue(object and object.Value)
+			if itemType ~= '' then hand = {itemType = itemType} end
+		end
+
+		local kit = ent.Player:GetAttribute('PlayingAsKits') or ent.Player:GetAttribute('PlayingAsKit')
+		local kitmeta = type(kit) == 'string' and kit:lower() ~= 'none' and bedwars.BedwarsKitMeta and bedwars.BedwarsKitMeta[kit]
+		local icons = {
+			Hand = hand or {itemType = ''},
+			Helmet = armor[0] or {itemType = ''},
+			Chestplate = armor[1] or {itemType = ''},
+			Boots = armor[2] or {itemType = ''}
+		}
+		for name, item in icons do
+			local icon = nametag:FindFirstChild(name)
+			if icon then icon.Image = bedwars.getIcon(item, true) end
+		end
+		local kitIcon = nametag:FindFirstChild('Kit')
+		if kitIcon then kitIcon.Image = kitmeta and kitmeta.renderImage or '' end
+	end
 	if vape.ThreadFix then
 		setthreadidentity(8)
 	end
@@ -78,10 +159,10 @@ run(function()
 		Normal = function(ent)
 			if not Targets.Players.Enabled and ent.Player then return end
 			if not Targets.NPCs.Enabled and ent.NPC then return end
-			if Teammates.Enabled and (not ent.Targetable) and (not ent.Friend) then return end
+			if Teammates.Enabled and ent.Targetable == false and (not ent.Friend) then return end
 	
 			local nametag = Instance.new('TextLabel')
-			Strings[ent] = ent.Player and whitelist:tag(ent.Player, true, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name
+			Strings[ent] = (ent.Player and whitelist:tag(ent.Player, true, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name)..getDeviceSuffix(ent, true)
 	
 			if Health.Enabled then
 				local healthColor = Color3.fromHSV(math.clamp(ent.Health / ent.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
@@ -162,11 +243,12 @@ run(function()
 	
 			nametag.Parent = Folder
 			Reference[ent] = nametag
+			if Equipment.Enabled then updateEquipment(ent, nametag) end
 		end,
 		Drawing = function(ent)
 			if not Targets.Players.Enabled and ent.Player then return end
 			if not Targets.NPCs.Enabled and ent.NPC then return end
-			if Teammates.Enabled and (not ent.Targetable) and (not ent.Friend) then return end
+			if Teammates.Enabled and ent.Targetable == false and (not ent.Friend) then return end
 	
 			local nametag = {}
 			nametag.BG = Drawing.new('Square')
@@ -178,7 +260,7 @@ run(function()
 			nametag.Text.Size = 15 * Scale.Value
 			nametag.Text.Font = 0
 			nametag.Text.ZIndex = 2
-			Strings[ent] = ent.Player and whitelist:tag(ent.Player, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name
+			Strings[ent] = (ent.Player and whitelist:tag(ent.Player, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name)..getDeviceSuffix(ent, false)
 	
 			if Health.Enabled then
 				Strings[ent] = Strings[ent]..' '..math.round(ent.Health)
@@ -242,7 +324,7 @@ run(function()
 			local nametag = Reference[ent]
 			if nametag then
 				Sizes[ent] = nil
-				Strings[ent] = ent.Player and whitelist:tag(ent.Player, true, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name
+				Strings[ent] = (ent.Player and whitelist:tag(ent.Player, true, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name)..getDeviceSuffix(ent, true)
 	
 				if Health.Enabled then
 					local healthColor = Color3.fromHSV(math.clamp(ent.Health / ent.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
@@ -253,23 +335,8 @@ run(function()
 					Strings[ent] = '<font color="rgb(85, 255, 85)">[</font><font color="rgb(255, 255, 255)">%s</font><font color="rgb(85, 255, 85)">]</font> '..Strings[ent]
 				end
 	
-				if Equipment.Enabled and store.inventories[ent.Player] then
-					local kit = ent.Player:GetAttribute('PlayingAsKits')
-					local kitmeta = kit and kit ~= 'none' and bedwars.BedwarsKitMeta[kit]
-					local inventory = store.inventories[ent.Player]
-					local armor = {}
-					for _, v in inventory.armor or {} do
-						local itemmeta = typeof(v) == 'table' and bedwars.ItemMeta[v.itemType]
-						if itemmeta and itemmeta.armor then
-							armor[itemmeta.armor.slot] = v
-						end
-					end
-	
-					nametag.Hand.Image = bedwars.getIcon(inventory.hand or {itemType = ''}, true)
-					nametag.Helmet.Image = bedwars.getIcon(armor[0] or {itemType = ''}, true)
-					nametag.Chestplate.Image = bedwars.getIcon(armor[1] or {itemType = ''}, true)
-					nametag.Boots.Image = bedwars.getIcon(armor[2] or {itemType = ''}, true)
-					nametag.Kit.Image = kitmeta and kitmeta.renderImage or ''
+				if Equipment.Enabled then
+					updateEquipment(ent, nametag)
 				end
 	
 				if Inventory.Enabled then
@@ -290,7 +357,7 @@ run(function()
 			local nametag = Reference[ent]
 			if nametag then
 				Sizes[ent] = nil
-				Strings[ent] = ent.Player and whitelist:tag(ent.Player, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name
+				Strings[ent] = (ent.Player and whitelist:tag(ent.Player, true)..(DisplayName.Enabled and ent.Player.DisplayName or ent.Player.Name) or ent.Character.Name)..getDeviceSuffix(ent, false)
 	
 				if Health.Enabled then
 					Strings[ent] = Strings[ent]..' '..math.round(ent.Health)
@@ -334,6 +401,10 @@ run(function()
 			local localPosition = entitylib.isAlive and entitylib.character.RootPart.Position
 	
 			for i, v in Reference do
+				if not i.RootPart or not i.RootPart.Parent or not i.Character or not i.Character.Parent then
+					showTag(v, false)
+					continue
+				end
 				local rootPosition = i.RootPart.Position
 	
 				if DistanceCheck.Enabled then
@@ -381,6 +452,10 @@ run(function()
 			local localPosition = entitylib.isAlive and entitylib.character.RootPart.Position
 	
 			for i, v in Reference do
+				if not i.RootPart or not i.RootPart.Parent or not i.Character or not i.Character.Parent then
+					showTag(v, false)
+					continue
+				end
 				local rootPosition = i.RootPart.Position
 	
 				if DistanceCheck.Enabled then
@@ -604,7 +679,7 @@ run(function()
 				NameTags:Toggle()
 			end
 		end,
-		Default = true
+		Default = false
 	})
 	DrawingToggle = NameTags:CreateToggle({
 		Name = 'Drawing',
@@ -627,3 +702,4 @@ run(function()
 		Darker = true
 	})
 end)
+

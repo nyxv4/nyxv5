@@ -144,3 +144,4 @@ run(function()
 	OnlySwinging = AutoEvelynn:CreateToggle({Name = 'Only while swinging', Tooltip = 'Only recalls while manually swinging'})
 	FaceTarget = AutoEvelynn:CreateToggle({Name = 'Face target', Default = true, Tooltip = 'Faces the nearest enemy after recalling'})
 end)
+

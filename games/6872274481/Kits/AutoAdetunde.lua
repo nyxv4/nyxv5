@@ -79,3 +79,4 @@ run(function()
 		Tooltip = "Only upgrades while the frosty hammer menu is open"
 	})
 end)
+

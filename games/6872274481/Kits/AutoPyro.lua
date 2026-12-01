@@ -47,3 +47,4 @@ run(function()
 		Tooltip = 'Flamethrower upgrades it buys'
 	})
 end)
+
