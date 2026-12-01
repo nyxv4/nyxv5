@@ -45,28 +45,45 @@ run(function()
 	end
 	
 	local started, lasttarget, nextsearch, shakeClock = 0, nil, 0, 0
-	local function shakeOffset(localcframe, dt)
-		if Shake.Value <= 0 then return Vector3.zero end
+	local function shakeSample(dt)
+		if Shake.Value <= 0 then return 0, 0, 0, 0 end
 		shakeClock += dt
-		local right = localcframe.RightVector
-		local flat = Vector3.new(right.X, 0, right.Z)
-		flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
-		local amp = Shake.Value * 0.012
 		local t = shakeClock * 5.5
 		local horiz = math.sin(t) + math.sin(t * 2.63 + 1.7) * 0.35
-		local vert = math.sin(t * 0.83 + 0.6) * 0.18
-		return flat * (horiz * amp) + Vector3.yAxis * (vert * amp)
+		local yaw = horiz * math.rad(Shake.Value * 0.05)
+		local pitch = math.sin(t * 0.83 + 0.6) * math.rad(Shake.Value * 0.015)
+		local roll = math.sin(t * 0.71 + 2.2) * math.rad(Shake.Value * 0.01)
+		return horiz * Shake.Value * 0.012, pitch, yaw, roll
+	end
+	local function aimError(localcframe, targetPos)
+		local toTarget = targetPos - localcframe.Position
+		local flatTo = Vector3.new(toTarget.X, 0, toTarget.Z)
+		local flatLook = Vector3.new(localcframe.LookVector.X, 0, localcframe.LookVector.Z)
+		if flatTo.Magnitude <= 0.001 or flatLook.Magnitude <= 0.001 then return 0 end
+		return math.acos(math.clamp(flatLook.Unit:Dot(flatTo.Unit), -1, 1))
 	end
 	local aimfuncs = {
 		Simple = function(localcframe, ent, fps)
+			local ox, pitch, yaw, roll = shakeSample(fps)
+			local right = localcframe.RightVector
+			local flat = Vector3.new(right.X, 0, right.Z)
+			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
+			local targetPos = getAim(ent) + flat * ox
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeOffset(localcframe, fps)), speed * fps), speed
+			speed = speed * math.clamp(0.55 + aimError(localcframe, targetPos) * 1.2, 0.55, 1.5)
+			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, targetPos), speed * fps)
+			return cframe * CFrame.Angles(pitch, yaw, roll), speed
 		end,
 		Adaptive = function(localcframe, ent, fps)
+			local ox, pitch, yaw, roll = shakeSample(fps)
+			local right = localcframe.RightVector
+			local flat = Vector3.new(right.X, 0, right.Z)
+			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
 			local t = math.min(tick() - started, 1)
 			local prog = t < 0.5 and 4 * t * t * t or 1 - math.pow(-2 * t + 2, 3) / 2
 			local speed = ((AimSpeed.Value * 0.1 * prog) + (1 - prog) + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 5)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeOffset(localcframe, fps)), speed * fps), speed
+			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + flat * ox), speed * fps)
+			return cframe * CFrame.Angles(pitch, yaw, roll), speed
 		end
 	}
 	

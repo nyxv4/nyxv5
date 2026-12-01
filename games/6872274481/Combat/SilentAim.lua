@@ -108,6 +108,9 @@ run(function()
 		elseif val == 'Closest' then
 			return (plr.Character and getClosestPart(plr.Character, getMousePosition())) or plr.RootPart
 		elseif val == 'Randomize' then
+			if RandomHeadPercent.Value >= 100 then
+				return (plr.Character and plr.Character:FindFirstChild('Head')) or plr.RootPart
+			end
 			if lockedRandomPart and lockedRandomPart.Parent ~= plr.Character then
 				lockedRandomPart = nil
 			end
