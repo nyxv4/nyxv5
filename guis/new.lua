@@ -341,7 +341,7 @@ function color.AddPetal(parent, position, size, rotation, transparency)
 	petal.Size = UDim2.fromOffset(size or 12, size or 12)
 	petal.Position = position or UDim2.new()
 	petal.BackgroundTransparency = 1
-	petal.Text = '\u{273F}'
+	petal.Text = utf8.char(0x273F)
 	petal.TextSize = size or 12
 	petal.TextColor3 = color.Sakura
 	petal.TextTransparency = transparency or 0.6
@@ -9517,7 +9517,7 @@ function mainapi:CreateChangelogs()
 <font color="#63dc82">[+]</font> Added Send usage data in GUI settings > General, on by default. It sends your Roblox name, session times, version, game and errors to the NYX V5 backend, never your IP or files
 <font color="#63dc82">[+]</font> Added Link code, Check link and Unlink account in GUI settings > General, which tie the game to your Discord account on the website
 <font color="#63dc82">[+]</font> Announcements from the NYX V5 team now show as a notification after loading
-<font color="#6aa9ff">[^]</font> NYX V5 now updates from GitLab. The new loader is gitlab.com/plutoxqq1/NYX V5/-/raw/main/init.lua
+<font color="#6aa9ff">[^]</font> NYX V5 now updates from GitLab. The new loader is gitlab.com/plutoxqq1/ElevateV4/-/raw/main/init.lua
 <font color="#6aa9ff">[^]</font> Updates download every file from the exact release being installed, with a fallback when the host refuses one
 <b><font color="#d378ff">Configs</font></b>
 <font color="#6aa9ff">[^]</font> Public Configs now come from the new backend, with likes and dislikes once your account is linked
