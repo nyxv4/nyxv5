@@ -678,7 +678,7 @@ run(function()
 					local ok, err = pcall(drive)
 					if not ok and st and not st.warned then
 						st.warned = true
-						warn('[ElevateV4] AutoWin: '..tostring(err))
+						warn('[NYX V5] AutoWin: '..tostring(err))
 					end
 				end)
 				AutoWin:Clean(function()
@@ -695,7 +695,7 @@ run(function()
 						local ok, err = pcall(think, now)
 						if not ok and st and not st.warned then
 							st.warned = true
-							warn('[ElevateV4] AutoWin: '..tostring(err))
+							warn('[NYX V5] AutoWin: '..tostring(err))
 						end
 						if now - st.placedAt > 0.6 then
 							syncTool('AutoWin')

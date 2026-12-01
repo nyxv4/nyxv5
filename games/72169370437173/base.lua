@@ -1,7 +1,7 @@
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a Tribes module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a Tribes module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -784,7 +784,7 @@ run(function()
 end)
 
 if not (tribes.State and tribes.Util and tribes.Combat) then
-	notif('ElevateV4', 'Tribes did not finish loading before ElevateV4 did, so combat modules will do nothing. Reinject in a moment.', 15, 'alert')
+	notif('NYX V5', 'Tribes did not finish loading before ElevateV4 did, so combat modules will do nothing. Reinject in a moment.', 15, 'alert')
 end
 
 for _, v in {'Reach', 'TriggerBot', 'Jesus', 'AutoRejoin', 'Disabler', 'MurderMystery', 'Parkour', 'Wallhop', 'AutoObby'} do

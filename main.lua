@@ -25,7 +25,7 @@ local rawLoadstring = loadstring
 local loadstring = function(...)
 	local res, err = rawLoadstring(...)
 	if err and vape then
-		vape:CreateNotification('ElevateV4', 'Failed to load : '..err, 30, 'alert')
+		vape:CreateNotification('NYX V5', 'Failed to load : '..err, 30, 'alert')
 	end
 	return res, err
 end
@@ -67,7 +67,7 @@ local DOWNLOAD_BATCH = 24
 local function toast(title, text, duration)
 	pcall(function()
 		starterGui:SetCore('SendNotification', {
-			Title = title or 'ElevateV4',
+			Title = title or 'NYX V5',
 			Text = text or '',
 			Duration = duration or 6
 		})
@@ -210,7 +210,7 @@ local function downloadParallel(folder, names, phaseStart, phaseSpan)
 			if ok then
 				bodies[idx] = body
 			else
-				warn('[ElevateV4] skipped '..folder..'/'..name..': '..tostring(body))
+				warn('[NYX V5] skipped '..folder..'/'..name..': '..tostring(body))
 			end
 			done += 1
 		end)
@@ -272,11 +272,11 @@ local function buildPack(job)
 				rememberPackSource(folder, cached)
 				return
 			end
-			warn('[ElevateV4] cached pack for '..folder..' does not compile: '..tostring(err))
+			warn('[NYX V5] cached pack for '..folder..' does not compile: '..tostring(err))
 		elseif packKeyOf(cached) == nil then
-			warn('[ElevateV4] discarding pack cache '..folder..' written by an older loader')
+			warn('[NYX V5] discarding pack cache '..folder..' written by an older loader')
 		else
-			warn('[ElevateV4] discarding stale pack cache '..folder..' (module list or release changed)')
+			warn('[NYX V5] discarding stale pack cache '..folder..' (module list or release changed)')
 		end
 		pcall(delfile, packPath)
 	end
@@ -292,7 +292,7 @@ local function buildPack(job)
 	job.Bodies = bodies
 	if #chunks < #names then
 		job.Error = 'incomplete module download ('..#chunks..'/'..#names..')'
-		warn('[ElevateV4] '..folder..': '..job.Error)
+		warn('[NYX V5] '..folder..': '..job.Error)
 		return
 	end
 
@@ -303,7 +303,7 @@ local function buildPack(job)
 	end
 	local chunk, err = loadstring(packed, folder)
 	if not chunk then
-		warn('[ElevateV4] compile failed '..folder..': '..tostring(err))
+		warn('[NYX V5] compile failed '..folder..': '..tostring(err))
 		local kept = {}
 		for index = 1, #names do
 			local body = bodies[index]
@@ -312,7 +312,7 @@ local function buildPack(job)
 				if ok then
 					table.insert(kept, fileMarker(names[index])..body)
 				else
-					warn('[ElevateV4] skipping '..folder..'/'..names[index]..': '..tostring(oneErr))
+					warn('[NYX V5] skipping '..folder..'/'..names[index]..': '..tostring(oneErr))
 				end
 			end
 		end
@@ -321,7 +321,7 @@ local function buildPack(job)
 		if not packLooksValid(packed) then return end
 		chunk, err = loadstring(packed, folder)
 		if not chunk then
-			warn('[ElevateV4] compile failed '..folder..' after skipping broken modules: '..tostring(err))
+			warn('[NYX V5] compile failed '..folder..' after skipping broken modules: '..tostring(err))
 			return
 		end
 	end
@@ -339,7 +339,7 @@ local function preparePack(folder)
 		local ok, err = pcall(buildPack, job)
 		if not ok then
 			job.Error = tostring(err)
-			warn('[ElevateV4] pack preparation failed '..folder..': '..tostring(err))
+			warn('[NYX V5] pack preparation failed '..folder..': '..tostring(err))
 		end
 		job.Ready = true
 	end)
@@ -355,7 +355,7 @@ local function runPack(job)
 		if ok then
 			return true
 		end
-		warn('[ElevateV4] pack run failed '..job.Folder..': '..tostring(result))
+		warn('[NYX V5] pack run failed '..job.Folder..': '..tostring(result))
 		job.Error = job.Error or tostring(result)
 		return false, result
 	end
@@ -370,13 +370,13 @@ local function runPack(job)
 						ran += 1
 					end
 				else
-					warn('[ElevateV4] compile failed '..job.Folder..'/'..name..': '..tostring(oneErr))
+					warn('[NYX V5] compile failed '..job.Folder..'/'..name..': '..tostring(oneErr))
 				end
 			end
 		end
 	else
 		local reason = job.Error or 'no module sources'
-		warn('[ElevateV4] '..job.Folder..' modules unavailable: '..reason)
+		warn('[NYX V5] '..job.Folder..' modules unavailable: '..reason)
 		return false, reason
 	end
 	return ran > 0, job.Error
@@ -461,10 +461,10 @@ local function finishLoading()
 		vape:Load()
 	end)
 	if not loaded then
-		warn('[ElevateV4] config load failed: '..tostring(loadError))
+		warn('[NYX V5] config load failed: '..tostring(loadError))
 		report('startup', 'config_load', loadError)
 		pcall(function()
-			vape:CreateNotification('ElevateV4', 'Your config could not be loaded, so changes will not be saved this session: '..tostring(loadError):sub(1, 120), 20, 'alert')
+			vape:CreateNotification('NYX V5', 'Your config could not be loaded, so changes will not be saved this session: '..tostring(loadError):sub(1, 120), 20, 'alert')
 		end)
 	end
 	task.spawn(function()
@@ -514,7 +514,7 @@ local function finishLoading()
 	mark('done')
 	if trail then trail.Detail = nil end
 	local bind = table.concat(vape.GUIBind and vape.GUIBind.Keys or vape.Keybind or {'RightShift'}, ' + '):upper()
-	local msg = vape.VapeButton and 'Press the ElevateV4 button to open GUI' or 'Press '..bind..' to open GUI'
+	local msg = vape.VapeButton and 'Press the NYX V5 button to open GUI' or 'Press '..bind..' to open GUI'
 	if vape.CreateNotification then
 		pcall(function()
 			vape:CreateNotification('Finished Loading', msg, 4)
@@ -536,7 +536,7 @@ local function finishLoading()
 					return
 				end
 				pcall(function()
-					vape:CreateNotification('ElevateV4', text, 10, 'info')
+					vape:CreateNotification('NYX V5', text, 10, 'info')
 				end)
 			end)
 		end
@@ -574,7 +574,7 @@ end
 if trail and trail.Crashed and not trail.Reported then
 	trail.Reported = true
 	report('startup', 'unfinished', 'the last launch stopped at: '..tostring(trail.Crashed))
-	toast('ElevateV4', 'The last launch did not finish (stopped at '..tostring(trail.Crashed)..'). This launch records each step so the cause can be found.', 12)
+	toast('NYX V5', 'The last launch did not finish (stopped at '..tostring(trail.Crashed)..'). This launch records each step so the cause can be found.', 12)
 end
 mark('gui compile')
 local guiPath = 'ElevateV4/guis/'..gui..'.lua'
@@ -590,7 +590,7 @@ if not guiChunk then
 	if not guiChunk then
 		pcall(delfile, 'ElevateV4/profiles/contents.index.json')
 		report('gui', 'compile', guiErr)
-		error('[ElevateV4] The '..tostring(gui)..' frontend failed to compile: '..tostring(guiErr))
+		error('[NYX V5] The '..tostring(gui)..' frontend failed to compile: '..tostring(guiErr))
 	end
 end
 mark('waiting for game')
@@ -603,7 +603,7 @@ if type(shared.ElevateV4Loading) == 'table' then shared.ElevateV4Loading.At = os
 if shared.vape then
 	local ok, err = pcall(shared.vape.Uninject, shared.vape)
 	if not ok then
-		warn('[ElevateV4] the old instance did not uninject cleanly: '..tostring(err))
+		warn('[NYX V5] the old instance did not uninject cleanly: '..tostring(err))
 	end
 	shared.vape = nil
 end
@@ -618,7 +618,7 @@ end)
 mark('gui')
 vape = guiChunk(license)
 if type(vape) ~= 'table' then
-	error('[ElevateV4] The '..tostring(gui)..' frontend did not return a controller')
+	error('[NYX V5] The '..tostring(gui)..' frontend did not return a controller')
 end
 if type(vape.Clean) ~= 'function' or type(vape.Remove) ~= 'function' then
 	local fallbackConnections = {}
@@ -677,7 +677,7 @@ if not shared.VapeIndependent then
 	end
 	mark('pack universal')
 	if not runPack(universalJob) then
-		warn('[ElevateV4] universal modules are unavailable')
+		warn('[NYX V5] universal modules are unavailable')
 		report('pack', 'universal', universalJob.Error or 'universal modules are unavailable')
 	end
 	vape.Place = place
@@ -688,12 +688,12 @@ if not shared.VapeIndependent then
 	if not placeRan then
 		local reason = tostring(placeError or placeJob.Error or 'unknown error')
 		if placeJob.Error == 'no files.txt' then
-			warn('[ElevateV4] No game module for '..tostring(game.PlaceId)..' -> '..tostring(place))
-			toast('ElevateV4', 'No game pack for '..tostring(game.PlaceId)..'. Universal only.', 8)
+			warn('[NYX V5] No game module for '..tostring(game.PlaceId)..' -> '..tostring(place))
+			toast('NYX V5', 'No game pack for '..tostring(game.PlaceId)..'. Universal only.', 8)
 		else
-			warn('[ElevateV4] game pack '..tostring(place)..' (place '..tostring(game.PlaceId)..') failed: '..reason)
+			warn('[NYX V5] game pack '..tostring(place)..' (place '..tostring(game.PlaceId)..') failed: '..reason)
 			report('pack', tostring(place), reason)
-			toast('ElevateV4', 'The game pack for '..tostring(place)..' failed to start: '..(reason:match('^[^\n]*') or reason):sub(1, 140)..'. Universal only.', 15)
+			toast('NYX V5', 'The game pack for '..tostring(place)..' failed to start: '..(reason:match('^[^\n]*') or reason):sub(1, 140)..'. Universal only.', 15)
 		end
 	end
 	if superseded() then return end

@@ -1,5 +1,7 @@
 local license = ... or {}
-local accent = {Hue = 0.7559524, Sat = 0.5490196, Value = 1, Notch = 6}
+local accent = {Hue = 0.93, Sat = 0.8, Value = 1, Notch = 6}
+local sakura = Color3.fromRGB(255, 105, 180)
+local sakuraSoft = Color3.fromRGB(255, 183, 213)
 local function installedVersionLabel()
 	local ok, body = pcall(readfile, 'ElevateV4/profiles/version.txt')
 	if ok and type(body) == 'string' then
@@ -324,12 +326,28 @@ end
 local function addWindowStroke(parent, transparency)
 	local stroke = Instance.new('UIStroke')
 	stroke.Name = 'EdgeStroke'
-	stroke.Color = Color3.fromRGB(255, 255, 255)
-	stroke.Transparency = transparency or 0.9
+	stroke.Color = sakuraSoft
+	stroke.Transparency = transparency or 0.88
 	stroke.Thickness = 1
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = parent
 	return stroke
+end
+
+local function addPetal(parent, position, size, rotation, transparency)
+	local petal = Instance.new('TextLabel')
+	petal.Name = 'Petal'
+	petal.Size = UDim2.fromOffset(size or 12, size or 12)
+	petal.Position = position or UDim2.new()
+	petal.BackgroundTransparency = 1
+	petal.Text = '\u{273F}'
+	petal.TextSize = size or 12
+	petal.TextColor3 = sakura
+	petal.TextTransparency = transparency or 0.6
+	petal.FontFace = uipallet.Font
+	petal.Rotation = rotation or 0
+	petal.Parent = parent
+	return petal
 end
 
 local function addCloseButton(parent, offset)
@@ -633,7 +651,7 @@ local function downloadFile(path, func)
 		if not warnedInvalidAsset then
 			warnedInvalidAsset = true
 			local trace = debug and debug.traceback and select(2, pcall(debug.traceback)) or ''
-			warn('[ElevateV4] Asset path was '..tostring(path)..' (reported once)'..tostring(trace))
+			warn('[NYX V5] Asset path was '..tostring(path)..' (reported once)'..tostring(trace))
 		end
 		return ''
 	end
@@ -693,7 +711,7 @@ return function(path)
 		if not warnedInvalidAsset then
 			warnedInvalidAsset = true
 			local trace = debug and debug.traceback and select(2, pcall(debug.traceback)) or ''
-			warn('[ElevateV4] getcustomasset called with '..tostring(path)..' (reported once)'..tostring(trace))
+			warn('[NYX V5] getcustomasset called with '..tostring(path)..' (reported once)'..tostring(trace))
 		end
 		return ''
 	end
@@ -743,7 +761,7 @@ return function(path)
 			end
 		end
 	else
-		warn('[ElevateV4] Failed to cache asset '..tostring(path)..': '..tostring(downloadError))
+		warn('[NYX V5] Failed to cache asset '..tostring(path)..': '..tostring(downloadError))
 	end
 	return getcustomassets[path] or ''
 end
@@ -2855,7 +2873,7 @@ components = {
 				if not silent then
 					local ok, err = pcall(self.Function, value)
 					if not ok and shared.VapeDeveloper then
-						mainapi:CreateNotification('ElevateV4', 'gui error: '..tostring(err), 15, 'warning')
+						mainapi:CreateNotification('NYX V5', 'gui error: '..tostring(err), 15, 'warning')
 					end
 				end
 			end
@@ -4004,7 +4022,7 @@ components = {
 				optionsettings.Function(self.Enabled)
 			end, function(err)
 				if shared.VapeDeveloper then
-					mainapi:CreateNotification('ElevateV4', 'gui error: '.. err, 15, 'warning')
+					mainapi:CreateNotification('NYX V5', 'gui error: '.. err, 15, 'warning')
 					task.defer(error, err)
 				end
 			end)
@@ -4473,21 +4491,33 @@ function mainapi:CreateGUI()
 	addWindowStroke(window)
 	makeDraggable(window)
 
-	local logo = Instance.new('ImageLabel')
+	local logo = Instance.new('Frame')
 	logo.Name = 'VapeLogo'
 	logo.Size = UDim2.fromOffset(55, 16)
 	logo.Position = UDim2.fromOffset(12, 11)
 	logo.BackgroundTransparency = 1
-	logo.Image = getcustomasset('ElevateV4/assets/new/vapelogomini.png')
-	logo.ImageColor3 = select(3, uipallet.Main:ToHSV()) > 0.5 and uipallet.Text or Color3.new(1, 1, 1)
 	logo.Parent = window
-	local logov4 = Instance.new('ImageLabel')
-	logov4.Name = 'V4Logo'
-	logov4.Size = UDim2.fromOffset(23, 16)
-	logov4.Position = UDim2.new(1, -1, 0, 0)
-	logov4.BackgroundTransparency = 1
-	logov4.Image = getcustomasset('ElevateV4/assets/new/v4mini.png')
-	logov4.Parent = logo
+	local logonyx = Instance.new('TextLabel')
+	logonyx.Name = 'NYX'
+	logonyx.Size = UDim2.new(1, -16, 1, 0)
+	logonyx.BackgroundTransparency = 1
+	logonyx.Text = 'NYX'
+	logonyx.TextColor3 = uipallet.Text
+	logonyx.TextSize = 14
+	logonyx.FontFace = uipallet.FontSemiBold
+	logonyx.TextXAlignment = Enum.TextXAlignment.Left
+	logonyx.Parent = logo
+	local logov5 = Instance.new('TextLabel')
+	logov5.Name = 'V5Logo'
+	logov5.Size = UDim2.fromOffset(14, 16)
+	logov5.Position = UDim2.new(1, -14, 0, 0)
+	logov5.BackgroundTransparency = 1
+	logov5.Text = 'V5'
+	logov5.TextColor3 = sakura
+	logov5.TextSize = 10
+	logov5.FontFace = uipallet.FontSemiBold
+	logov5.TextXAlignment = Enum.TextXAlignment.Right
+	logov5.Parent = logo
 
 local children = Instance.new('Frame')			
 	local children = Instance.new('Frame')
@@ -4554,7 +4584,7 @@ local children = Instance.new('Frame')
 	settingsversion.Size = UDim2.new(1, 0, 0, 16)
 	settingsversion.Position = UDim2.new(0, 0, 1, -16)
 	settingsversion.BackgroundTransparency = 1
-	settingsversion.Text = 'ElevateV4 '..mainapi.Version..' '..(
+	settingsversion.Text = 'NYX V5 '..mainapi.Version..' '..(
 		isfile('ElevateV4/profiles/commit.txt') and readfile('ElevateV4/profiles/commit.txt'):sub(1, 6) or ''
 	)..' '
 	settingsversion.TextColor3 = color.Dark(uipallet.Text, 0.43)
@@ -7178,7 +7208,7 @@ function mainapi:CreateCategoryList(categorysettings)
 					dlstatus.Text = 'The config list is malformed'
 					return
 				end
-				sourceLabel.Text = 'Live from the ElevateV4 backend'
+				sourceLabel.Text = 'Live from the NYX V5 backend'
 				if #decoded.presets == 0 then
 					dlstatus.Text = 'No configs published for this game yet'
 					return
@@ -7830,20 +7860,34 @@ function mainapi:CreateWelcome()
 	cardmodal.Modal = true
 	cardmodal.Parent = card
 
-	local logo = Instance.new('ImageLabel')
+	local logo = Instance.new('Frame')
 	logo.Name = 'Logo'
 	logo.Size = UDim2.fromOffset(26, 26)
 	logo.Position = UDim2.fromOffset(22, 22)
 	logo.BackgroundTransparency = 1
-	logo.Image = getcustomasset('ElevateV4/assets/new/vape.png')
 	logo.Parent = card
+	local logobg = Instance.new('Frame')
+	logobg.Size = UDim2.fromScale(1, 1)
+	logobg.BackgroundColor3 = color.Dark(uipallet.Main, 0.08)
+	logobg.Parent = logo
+	addCorner(logobg, UDim.new(1, 0))
+	local logotext = Instance.new('TextLabel')
+	logotext.Size = UDim2.fromScale(1, 1)
+	logotext.BackgroundTransparency = 1
+	logotext.Text = 'N'
+	logotext.TextColor3 = sakura
+	logotext.TextSize = 16
+	logotext.FontFace = uipallet.FontSemiBold
+	logotext.Parent = logobg
+	addPetal(card, UDim2.fromOffset(6, 6), 11, -18, 0.55)
+	addPetal(card, UDim2.new(1, -17, 0, 8), 9, 24, 0.55)
 
 	local title = Instance.new('TextLabel')
 	title.Name = 'Title'
 	title.Size = UDim2.new(1, -110, 0, 22)
 	title.Position = UDim2.fromOffset(58, 22)
 	title.BackgroundTransparency = 1
-	title.Text = 'Welcome to ElevateV4'
+	title.Text = 'Welcome to NYX V5'
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = uipallet.Text
 	title.TextSize = 18
@@ -8002,7 +8046,7 @@ function mainapi:CreateWelcome()
 		if setclipboard then
 			setclipboard('https://discord.gg/3RQ9Mdf3T')
 		end
-		mainapi:CreateNotification('ElevateV4', 'Discord invite copied to your clipboard', 5, 'info')
+		mainapi:CreateNotification('NYX V5', 'Discord invite copied to your clipboard', 5, 'info')
 	end).Parent = buttons
 	makeButton('Start', 3, true, dismiss).Parent = buttons
 
@@ -8522,6 +8566,8 @@ local function createPanel(config)
 	addCorner(window)
 	addWindowStroke(window)
 	makeDraggable(window)
+	addPetal(window, UDim2.new(0, 5, 1, -15), 10, -16, 0.6)
+	addPetal(window, UDim2.new(1, -15, 1, -15), 10, 14, 0.6)
 	local modal = Instance.new('TextButton')
 	modal.BackgroundTransparency = 1
 	modal.Text = ''
@@ -9110,13 +9156,15 @@ function mainapi:CreateOnline()
 	window.BackgroundColor3 = uipallet.Main
 	window.Visible, window.Parent = false, scaledgui
 	addBlur(window); addCorner(window); addWindowStroke(window); makeDraggable(window)
-	local logo = Instance.new('ImageLabel')
+	local logo = Instance.new('TextLabel')
 	logo.Name = 'Icon'; logo.Size = UDim2.fromOffset(16, 16); logo.Position = UDim2.fromOffset(10, 10)
-	logo.BackgroundTransparency = 1; logo.Image = getcustomasset('ElevateV4/assets/new/aetherlogo.png')
-	logo.ImageColor3 = Color3.fromHSV(mainapi.GUIColor.Hue, mainapi.GUIColor.Sat, mainapi.GUIColor.Value); logo.Parent = window
+	logo.BackgroundTransparency = 1; logo.Text = 'N'; logo.TextSize = 13
+	logo.TextColor3 = sakura; logo.FontFace = uipallet.FontSemiBold; logo.Parent = window
+	addPetal(window, UDim2.fromOffset(1, 3), 9, 18, 0.55)
+	addPetal(window, UDim2.new(1, -26, 1, -13), 8, -14, 0.55)
 	local title = Instance.new('TextLabel')
 	title.Size, title.Position = UDim2.fromOffset(140, 38), UDim2.fromOffset(36, 0)
-	title.BackgroundTransparency, title.Text = 1, 'ElevateV4 Home'
+	title.BackgroundTransparency, title.Text = 1, 'NYX V5 Home'
 	title.TextColor3, title.TextSize, title.FontFace = uipallet.Text, 14, uipallet.Font
 	title.TextXAlignment, title.Parent = Enum.TextXAlignment.Left, window
 	local close = addCloseButton(window)
@@ -9130,7 +9178,7 @@ function mainapi:CreateOnline()
 	addCorner(avatar, UDim.new(1, 0))
 	local welcome = Instance.new('TextLabel')
 	welcome.Size, welcome.Position = UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 116)
-	welcome.BackgroundTransparency, welcome.Text = 1, 'Welcome to ElevateV4'
+	welcome.BackgroundTransparency, welcome.Text = 1, 'Welcome to NYX V5'
 	welcome.TextColor3, welcome.TextSize, welcome.FontFace, welcome.Parent = uipallet.Text, 16, uipallet.FontSemiBold, window
 	local function row(y, heading, value)
 		local frame = Instance.new('Frame'); frame.Size, frame.Position = UDim2.fromOffset(192, 46), UDim2.fromOffset(8, y)
@@ -9148,7 +9196,7 @@ function mainapi:CreateOnline()
 	local gameRow = row(146, 'Current game', 'Detecting…')
 	local kitRow = row(194, 'Detected kit', 'Checking…')
 	local profileRow = row(242, 'Current profile', tostring(mainapi.Profile))
-	local sessionRow = row(290, 'ElevateV4', 'v'..tostring(mainapi.Version)..' • 0m')
+	local sessionRow = row(290, 'NYX V5', 'v'..tostring(mainapi.Version)..' • 0m')
 	local status = Instance.new('TextLabel')
 	status.Size, status.Position = UDim2.fromOffset(192, 28), UDim2.fromOffset(8, 342)
 	status.BackgroundColor3, status.Text = color.Light(uipallet.Main, 0.035), '●  LOCAL CLIENT'
@@ -9218,7 +9266,7 @@ function mainapi:CreateChangelogs()
 	addBlur(window); addCorner(window); makeDraggable(window)
 	local title = Instance.new('TextLabel')
 	title.Size, title.Position, title.BackgroundTransparency = UDim2.new(1, -47, 0, 40), UDim2.fromOffset(12, 0), 1
-	title.Text, title.TextColor3, title.TextSize, title.FontFace = 'ElevateV4 Update Center', uipallet.Text, 14, uipallet.Font
+	title.Text, title.TextColor3, title.TextSize, title.FontFace = 'NYX V5 Update Center', uipallet.Text, 14, uipallet.Font
 	title.TextXAlignment, title.Parent = Enum.TextXAlignment.Left, window
 	local close = addCloseButton(window)
 	local status = Instance.new('TextLabel')
@@ -9257,7 +9305,7 @@ function mainapi:CreateChangelogs()
 <font color="#ff9f43">[-]</font> Removed ChestManager, whose looting is now ChestSteal and whose banking is part of AutoBank
 <font color="#ff9f43">[-]</font> Removed InfJetpack, which Booster InfiniteFuel replaces
 <b><font color="#d378ff">General</font></b>
-<font color="#ff6b6b">[!]</font> Running ElevateV4 again no longer switches the owner panel off
+<font color="#ff6b6b">[!]</font> Running NYX V5 again no longer switches the owner panel off
 <font color="#ff6b6b">[!]</font> Usage data keeps one session across a reinject and reports the game you are in from the start
 <b><font color="#d378ff">GUI</font></b>
 <font color="#63dc82">[+]</font> Modules can show sub-modules as collapsible cards, each with its own switch and settings
@@ -9306,7 +9354,7 @@ function mainapi:CreateChangelogs()
 <font color="#6aa9ff">[^]</font> CheatDetector describes what it flags in plain words
 <b><font color="#d378ff">GUI</font></b>
 <font color="#6aa9ff">[^]</font> The menu button only appears on touch devices, starts somewhere free, can be dragged, and stays where you put it until you leave
-<font color="#6aa9ff">[^]</font> The start notice says to press the ElevateV4 button
+<font color="#6aa9ff">[^]</font> The start notice says to press the NYX V5 button
 <font color="#ff6b6b">[!]</font> The Panel category now shows for the owner account after a reinject, which used to stop it
 <b><font color="#d378ff">v3.19.3 - Tick lists, Trajectories rework and a Delta fix</font></b>
 <b><font color="#d378ff">Universal</font></b>
@@ -9383,12 +9431,12 @@ function mainapi:CreateChangelogs()
 
 <b><font color="#d378ff">v3.19.1 - Loading screen and MelodyExploit</font></b>
 <b><font color="#d378ff">General</font></b>
-<font color="#63dc82">[+]</font> ElevateV4 shows its logo in the middle of the screen while it loads, over a darker, blurred background
-<font color="#6aa9ff">[^]</font> The mobile menu button shows the ElevateV4 logo and moves itself so it never covers the game's own buttons
+<font color="#63dc82">[+]</font> NYX V5 shows its logo in the middle of the screen while it loads, over a darker, blurred background
+<font color="#6aa9ff">[^]</font> The mobile menu button shows the NYX V5 logo and moves itself so it never covers the game's own buttons
 <font color="#6aa9ff">[^]</font> NEW and UPDATED tags only show on modules in the game they were changed for
 <font color="#6aa9ff">[^]</font> Every code comment was removed, so the script is smaller to download and load
 <font color="#ff6b6b">[!]</font> Fixed many settings that failed silently while the menu was built, so options show and hide with their toggles again
-<font color="#ff6b6b">[!]</font> Fixed the Text GUI settings, Keystrokes and the ReachDisplay font erroring when ElevateV4 loads
+<font color="#ff6b6b">[!]</font> Fixed the Text GUI settings, Keystrokes and the ReachDisplay font erroring when NYX V5 loads
 <b><font color="#d378ff">BedWars</font></b>
 <font color="#63dc82">[+]</font> Added MelodyExploit, which heals you with the guitar while keeping your sword in hand and buys a guitar when you have none
 <font color="#6aa9ff">[^]</font> AutoBank now uses your personal chest: it banks your whitelist there and takes it back out while a shop is open
@@ -9398,7 +9446,7 @@ function mainapi:CreateChangelogs()
 
 <b><font color="#d378ff">v3.19.0 - The Panel</font></b>
 <b><font color="#d378ff">General</font></b>
-<font color="#63dc82">[+]</font> Added the Panel, an owner-only tab that lists every ElevateV4 user in your server with their headshot and name and sends them a command
+<font color="#63dc82">[+]</font> Added the Panel, an owner-only tab that lists every NYX V5 user in your server with their headshot and name and sends them a command
 <font color="#6aa9ff">[^]</font> Click one or more users in the Panel to pick who its modules act on
 <font color="#ff6b6b">[!]</font> Panel Kill, Uninject, Reveal and Unhittable now take effect on the target instead of doing nothing
 <b><font color="#d378ff">BedFight</font></b>
@@ -9446,10 +9494,10 @@ function mainapi:CreateChangelogs()
 <font color="#63dc82">[+]</font> Added Break Blocks Around Players to Breaker, which mines blocks an enemy is lodged in
 <font color="#ff6b6b">[!]</font> Scaffold works with the blocks you get in the lobby
 
-<b><font color="#d378ff">v3.17.1 - ElevateV4.xyz</font></b>
+<b><font color="#d378ff">v3.17.1 - NYX V5.xyz</font></b>
 <b><font color="#d378ff">General</font></b>
-<font color="#6aa9ff">[^]</font> ElevateV4 now loads from its own address. Switch your loader to api.ElevateV4.xyz/init.lua, the old GitLab loader no longer gets updates
-<font color="#6aa9ff">[^]</font> The website moved to ElevateV4.xyz
+<font color="#6aa9ff">[^]</font> NYX V5 now loads from its own address. Switch your loader to api.NYX V5.xyz/init.lua, the old GitLab loader no longer gets updates
+<font color="#6aa9ff">[^]</font> The website moved to NYX V5.xyz
 <font color="#ff6b6b">[!]</font> FPS drops from the Performance Monitor are no longer reported as errors
 <font color="#ff6b6b">[!]</font> Usage data keeps reports you had not sent yet when you re-execute, and Uninject now ends your session
 <b><font color="#d378ff">Configs</font></b>
@@ -9465,10 +9513,10 @@ function mainapi:CreateChangelogs()
 
 <b><font color="#d378ff">v3.17.0 - Accounts and GitLab</font></b>
 <b><font color="#d378ff">General</font></b>
-<font color="#63dc82">[+]</font> Added Send usage data in GUI settings > General, on by default. It sends your Roblox name, session times, version, game and errors to the ElevateV4 backend, never your IP or files
+<font color="#63dc82">[+]</font> Added Send usage data in GUI settings > General, on by default. It sends your Roblox name, session times, version, game and errors to the NYX V5 backend, never your IP or files
 <font color="#63dc82">[+]</font> Added Link code, Check link and Unlink account in GUI settings > General, which tie the game to your Discord account on the website
-<font color="#63dc82">[+]</font> Announcements from the ElevateV4 team now show as a notification after loading
-<font color="#6aa9ff">[^]</font> ElevateV4 now updates from GitLab. The new loader is gitlab.com/plutoxqq1/ElevateV4/-/raw/main/init.lua
+<font color="#63dc82">[+]</font> Announcements from the NYX V5 team now show as a notification after loading
+<font color="#6aa9ff">[^]</font> NYX V5 now updates from GitLab. The new loader is gitlab.com/plutoxqq1/NYX V5/-/raw/main/init.lua
 <font color="#6aa9ff">[^]</font> Updates download every file from the exact release being installed, with a fallback when the host refuses one
 <b><font color="#d378ff">Configs</font></b>
 <font color="#6aa9ff">[^]</font> Public Configs now come from the new backend, with likes and dislikes once your account is linked
@@ -9499,7 +9547,7 @@ function mainapi:CreateChangelogs()
 <font color="#6aa9ff">[^]</font> Performance: NameTags, Tracers, Arrows, Compass, NoClip and ForcePlayerCollisions only update what changed
 <font color="#6aa9ff">[^]</font> Performance: AntiMagma and OreESP skip most new world objects without looking at them
 <font color="#6aa9ff">[^]</font> Faster loading: images are no longer read and hashed again the first time each one is used
-<font color="#ff6b6b">[!]</font> Running ElevateV4 again while it is loaded, or stuck loading, now replaces the old copy instead of being ignored
+<font color="#ff6b6b">[!]</font> Running NYX V5 again while it is loaded, or stuck loading, now replaces the old copy instead of being ignored
 <font color="#6aa9ff">[^]</font> AutoToxic: every event has an Action (Message, Emote or Both) with one shared emote and message list
 <font color="#63dc82">[+]</font> AutoToxic: added Final Kill, which only fires when the player you killed has no bed (no egg in SkyWars)
 <font color="#6aa9ff">[^]</font> AutoToxic: AutoGG now says gg at the end of every match, won or lost, after its own delay
@@ -9614,7 +9662,7 @@ function mainapi:CreateChangelogs()
 <font color="#63dc82">[+]</font> Lobby: SetEmote plays an emote other players can see.
 <font color="#63dc82">[+]</font> Universal: Compass shows which way you are facing.
 <font color="#63dc82">[+]</font> Universal: Atmosphere replaces the sky and lighting effects with your own.
-<font color="#6aa9ff">[^]</font> Menu: The Vape V4 logo is at the top left of the menu in place of the ElevateV4 logo and the V2 badge, and the V4 takes your GUI colour.
+<font color="#6aa9ff">[^]</font> Menu: The NYX V5 logo is at the top left of the menu and the V2 badge, and the V4 takes your GUI colour.
 <font color="#63dc82">[+]</font> Configs: Three default configs, Blatant, Closet and Silent, sit at the top of the config browser and the first-run picker and load in one click. Silent is not out yet and tells you to wait for an update.
 <font color="#ff6b6b">[!]</font> Configs: The config browser showed an old copy of the config list. It reads the current one now, and still opens when the config server is down.
 
@@ -9649,7 +9697,7 @@ function mainapi:CreateChangelogs()
 <font color="#ff6b6b">[!]</font> BedFight: InfiniteFly: when the hitbox could not get to your landing spot it was thrown across to you, which over the void meant falling. You now come back to where the hitbox stands.
 <font color="#ff6b6b">[!]</font> BedFight: InfiniteFly: the hitbox could stop on the last stud of a ledge, where the server took it and let it fall. It stops three studs short of an edge.
 <font color="#6aa9ff">[^]</font> BedFight: Fly: Air time goes up to 0.9 seconds (default 0.8) to match the new float check.
-<font color="#ff6b6b">[!]</font> BedFight: Unloading or reinjecting ElevateV4 while your hitbox was away from you (AntiHit, InfiniteFly, Prevent lagback) left the character without its root until the next respawn. It gets the root back first.
+<font color="#ff6b6b">[!]</font> BedFight: Unloading or reinjecting NYX V5 while your hitbox was away from you (AntiHit, InfiniteFly, Prevent lagback) left the character without its root until the next respawn. It gets the root back first.
 
 <b><font color="#d378ff">v3.13.0 - Keybinds, InfiniteFly and BedFight ports</font></b>
 <font color="#63dc82">[+]</font> Keybinds overlay: lists every module, config and the menu key you have bound, so you can look a key up without opening the menu. It has the Font, Blacklist, Background Colour, Border, Text Size, Title and custom text settings of Session Info, plus Sort, Only enabled, Dim disabled, Menu key and Config keys.
@@ -9724,7 +9772,7 @@ function mainapi:CreateChangelogs()
 
 <b><font color="#d378ff">v3.12.4 - BedFight</font></b>
 <font color="#63dc82">[+]</font> BedFight is now supported: joining it loads its own set of modules, in the lobby and in every mode.
-<font color="#63dc82">[+]</font> AntiCheatBypass in Utility. BedFight hides a check on your side that swaps every remote for a dead copy and reports you (that is what "SwordHit is not a valid member of ItemsRemotes" means). It is switched off as soon as ElevateV4 loads, turns itself on each launch and tells you what it stopped.
+<font color="#63dc82">[+]</font> AntiCheatBypass in Utility. BedFight hides a check on your side that swaps every remote for a dead copy and reports you (that is what "SwordHit is not a valid member of ItemsRemotes" means). It is switched off as soon as NYX V5 loads, turns itself on each launch and tells you what it stopped.
 <font color="#63dc82">[+]</font> BedFight Killaura in Blatant. It only tells the server to hold your sword, so your hotbar stays free: you can hold and switch items while it fights.
 <font color="#63dc82">[+]</font> BedFight Reach, Velocity (horizontal and vertical percent) and Sprint in Combat.
 <font color="#63dc82">[+]</font> BedFight ProjectileAimbot (bends bow, crossbow and fireball shots and shows the real aim line) and ProjectileAura in Blatant.
@@ -9769,7 +9817,7 @@ function mainapi:CreateChangelogs()
 <font color="#6aa9ff">[^]</font> Since v3.11.0, Killaura and AutoWin strike every frame the target can be hurt again and lead a target as each hit knocks it away, which takes the time between hits from about 0.5 seconds down to 0.4.
 <font color="#6aa9ff">[^]</font> Since v3.11.0, ItemCollector is several times faster and no longer moves your character or camera, and it works through the whole map without coming back between items.
 <font color="#6aa9ff">[^]</font> Since v3.11.0, AutoWin hits everyone standing in reach of its target, skips anyone who has already fallen off the map and never follows a target into the void.
-<font color="#ff6b6b">[!]</font> A SkyWars match could hang on its loading screen when ElevateV4 loaded before the game had. The modules now wait for the game to finish starting.
+<font color="#ff6b6b">[!]</font> A SkyWars match could hang on its loading screen when NYX V5 loaded before the game had. The modules now wait for the game to finish starting.
 <font color="#ff6b6b">[!]</font> AutoWin did not have the sword in hand when it went from eggs to players, most of all with Killaura on. It now really selects the pickaxe and then the sword.
 <font color="#ff6b6b">[!]</font> SkyWars modules undid each other's tool switches. Placing, mining, shooting and striking now each tell the server what to hold only when it differs.
 <font color="#ff9f43">[-]</font> AntiHit from v3.11.0 is replaced by GodMode.
@@ -9796,7 +9844,7 @@ function mainapi:CreateChangelogs()
 <font color="#6aa9ff">[^]</font> Xray no longer freezes the game for a moment when it is turned on in a big map, and it no longer fades your own character.
 <font color="#6aa9ff">[^]</font> KeepSprint, HitFix and Crosshair now check the game code they patch before changing it. After a game update they tell you instead of changing something unrelated.
 <font color="#6aa9ff">[^]</font> Crosshair accepts a bare image number as well as a full asset address.
-<font color="#6aa9ff">[^]</font> Disabler leaves ElevateV4's own listeners alone on executors that can tell them apart.
+<font color="#6aa9ff">[^]</font> Disabler leaves NYX V5's own listeners alone on executors that can tell them apart.
 <font color="#6aa9ff">[^]</font> AimAssist, Disabler, AutoRelease and Reach outside BedWars now tell you when your executor is missing the function they need.
 <font color="#6aa9ff">[^]</font> Health outside BedWars updates when your health changes instead of redrawing every frame.
 <font color="#6aa9ff">[^]</font> ArmorSwitch, KnockbackDelay, Radar, Fullbright and Xray have clearer tooltips.
@@ -9900,7 +9948,7 @@ function mainapi:CreateChangelogs()
 <font color="#63dc82">[+]</font> New FlyingBackpackDisabler module in Blatant: with a Flying Backpack on your back it keeps the server float check off while you are in the air, so Fly, TPDown and InfiniteJump stop needing TP Down. It stops jump presses from draining the backpack and hands back to TP Down when the server refuses flaps (very high up or out of energy).
 <font color="#63dc82">[+]</font> Fly has its own Show UI bar (with Air Only) that fills up until its TP Down pulls you to the ground. Only one of the Fly and TPDown bars can be on: turning one on turns the other off.
 <font color="#ff6b6b">[!]</font> Modules made by the AI Assistant load again instead of failing with an error at startup.
-<font color="#ff6b6b">[!]</font> Running ElevateV4 while it is still loading (for example auto-execute plus a manual run) no longer leaves two copies running. The extra run is ignored.
+<font color="#ff6b6b">[!]</font> Running NYX V5 while it is still loading (for example auto-execute plus a manual run) no longer leaves two copies running. The extra run is ignored.
 <font color="#ff6b6b">[!]</font> Config saving is more reliable: switching a Kits or Visuals module and moving a window now save straight away, and the config is also saved when you open the Roblox menu.
 <font color="#ff6b6b">[!]</font> One module or window that cannot be saved or restored no longer stops the rest of your config from saving or loading. If a config cannot be loaded at all, you are told that nothing will be saved.
 <font color="#ff6b6b">[!]</font> AutoBuy buys again when the upgrade shopkeeper is standing closer to you than the item shopkeeper, which is what stopped armour from being bought.
@@ -9965,7 +10013,7 @@ function mainapi:CreateChangelogs()
 <font color="#ff6b6b">[!]</font> Fixed some images (like the Aether logo) not loading when another script used an image with the same file name.
 <font color="#ff9f43">[-]</font> Removed the old assistant's taught phrases, routines, win/loss record, join/leave and low health alerts, and sending chat messages for you.
 <b><font color="#d378ff">v3.6.2 - Startup fix</font></b>
-<font color="#ff6b6b">[!]</font> Fixed ElevateV4 failing to start with "attempt to call a nil value" when the cached GUI file was damaged; it is now downloaded again automatically.
+<font color="#ff6b6b">[!]</font> Fixed NYX V5 failing to start with "attempt to call a nil value" when the cached GUI file was damaged; it is now downloaded again automatically.
 <b><font color="#d378ff">v3.6.1 - AutoDodge rewrite and FOV circles</font></b>
 <font color="#6aa9ff">[^]</font> AutoDodge rewritten: your hitbox now stays further from every enemy than they can hit, instead of dropping right next to them every 0.8 seconds.
 <font color="#6aa9ff">[^]</font> AutoDodge predicts where enemies will be by the time the server sees you, starts earlier, and walks your hitbox only over safe ground, never faster than you can walk.
@@ -9978,7 +10026,7 @@ function mainapi:CreateChangelogs()
 <b><font color="#d378ff">v3.6.0 - AI Assistant and TrixieDisabler</font></b>
 <font color="#63dc82">[+]</font> AI Assistant: a new window under Configs. Ask it in plain words to turn modules on or off, change their settings, bind keys, load configs or change your accent, and it does it for you.
 <font color="#63dc82">[+]</font> AI Assistant explains any module and its settings, finds and recommends modules, and lists what is on, your binds and your configs.
-<font color="#63dc82">[+]</font> AI Assistant knows the game and server: players, closest player, player info, kit, FPS, ping, memory, server age and ElevateV4 errors.
+<font color="#63dc82">[+]</font> AI Assistant knows the game and server: players, closest player, player info, kit, FPS, ping, memory, server age and NYX V5 errors.
 <font color="#63dc82">[+]</font> AI Assistant can rejoin, server hop, spectate players, manage friends and targets, warn you when someone joins or leaves or your health is low, and send chat messages.
 <font color="#63dc82">[+]</font> AI Assistant is personal: it remembers your name and notes, learns which module you meant, tracks your most used modules and win/loss record, and runs routines (several requests saved under one name).
 <font color="#63dc82">[+]</font> AI Assistant tools: reminders and timers, a stopwatch, a calculator, unit conversions, dice and coin flips. Chats are saved in its history.
@@ -9987,7 +10035,7 @@ function mainapi:CreateChangelogs()
 <font color="#63dc82">[+]</font> Copy, retry or rate any reply, click your own message to edit and resend it, and press Tab to accept the suggestion as you type.
 <font color="#63dc82">[+]</font> Slash commands (/help, /new, /history, /search, /title, /export, /summary), chat search in the history, and "summarise this chat".
 <font color="#63dc82">[+]</font> Teach the AI Assistant your own phrases: "when I say gg, reply Good game!" or "when I say fight, do enable killaura and velocity".
-<font color="#63dc82">[+]</font> The AI Assistant answers common ElevateV4 questions (updating, configs, public configs, Ctrl + K, lag, errors) and gives game tips.
+<font color="#63dc82">[+]</font> The AI Assistant answers common NYX V5 questions (updating, configs, public configs, Ctrl + K, lag, errors) and gives game tips.
 <font color="#ff6b6b">[!]</font> TrixieDisabler: an unanswered warp or rewind now holds your real body for 3 seconds instead of 10.
 <font color="#63dc82">[+]</font> TrixieDisabler Keep close (on by default): your clone slows down as it gets ahead of your real body (never below 35% speed), so your body and camera stay close together.
 <font color="#ff6b6b">[!]</font> ZephyrDisabler: with 0 wind stacks you now move at Base Speed, not the 1 stack speed.
@@ -10008,9 +10056,9 @@ function mainapi:CreateChangelogs()
 <font color="#ff6b6b">[!]</font> PickupRange re-requested every item in range until the server answered; it now waits for the answer.
 <font color="#ff6b6b">[!]</font> Breaker recalculated its route into a bed up to 60 times a second (its cache was never read); routes are reused until a nearby block changes.
 <font color="#ff6b6b">[!]</font> AutoBank read every block on the map every 2 seconds even with While falling off.
-<font color="#63dc82">[+]</font> Performance Monitor measures how long each ElevateV4 file runs per frame and how much it allocates, and detects garbage-collection pauses, object and GUI bursts, physics, rendering, network and asset spikes, and freezes.
-<font color="#63dc82">[+]</font> The debug report explains each drop: ranked causes with the numbers behind them, what you were doing, the ElevateV4 code that ran, slow single runs and engine timers.
-<font color="#6aa9ff">[^]</font> The overlay shows ElevateV4 time per frame and the three busiest files.
+<font color="#63dc82">[+]</font> Performance Monitor measures how long each NYX V5 file runs per frame and how much it allocates, and detects garbage-collection pauses, object and GUI bursts, physics, rendering, network and asset spikes, and freezes.
+<font color="#63dc82">[+]</font> The debug report explains each drop: ranked causes with the numbers behind them, what you were doing, the NYX V5 code that ran, slow single runs and engine timers.
+<font color="#6aa9ff">[^]</font> The overlay shows NYX V5 time per frame and the three busiest files.
 <b><font color="#d378ff">v3.5.0 - Ports, Trixie and performance</font></b>
 <font color="#63dc82">[+]</font> InfiniteTrixie (removes Rift Warp's clientside cooldown) and TrixieDisabler (keeps control of your clone while repeating Warp and Rewind).
 <font color="#63dc82">[+]</font> Zoom: hold a letter key to zoom in like a telescope, with adjustable zoom and smoothing.
@@ -10066,7 +10114,7 @@ function mainapi:CreateNotification(title, text, duration, type)
 				Body = httpService:JSONEncode({
 					content = '',
 					embeds = {{
-						title = title or "ElevateV4",
+						title = title or "NYX V5",
 						description = removeTags(text or "None"),
 						color = tonumber(color:ToHex(), 16),
 						timestamp = os.date('%Y-%m-%dT%X.000Z'),
@@ -10183,7 +10231,7 @@ function mainapi:Load(skipgui, profile)
 		if trail and trail.Detail then trail.Mark('config '..what..' '..tostring(name)) end
 		local ok, err = pcall(fn)
 		if not ok then
-			warn('[ElevateV4] could not restore '..what..' '..tostring(name)..': '..tostring(err))
+			warn('[NYX V5] could not restore '..what..' '..tostring(name)..': '..tostring(err))
 		end
 	end
 
@@ -10214,7 +10262,7 @@ function mainapi:Load(skipgui, profile)
 		guidata = loadJson('ElevateV4/profiles/'..game.GameId..'.gui.txt')
 		if not guidata then
 			guidata = {Categories = {}}
-			self:CreateNotification('ElevateV4', 'Failed to load GUI settings, Try rejoining ur game', 10, 'alert')
+			self:CreateNotification('NYX V5', 'Failed to load GUI settings, Try rejoining ur game', 10, 'alert')
 		end
 
 		if not skipgui then
@@ -10273,7 +10321,7 @@ function mainapi:Load(skipgui, profile)
 		local savedata = loadJson(configPath)
 		if not savedata then
 			savedata = {Categories = {}, Modules = {}, Legit = {}, Kits = {}}
-			self:CreateNotification('ElevateV4', 'Failed to load '..self.Profile..' config.', 10, 'alert')
+			self:CreateNotification('NYX V5', 'Failed to load '..self.Profile..' config.', 10, 'alert')
 		end
 
 		savedata.Categories = savedata.Categories or {}
@@ -10607,7 +10655,7 @@ function mainapi:Load(skipgui, profile)
 
 		if guipane then
 			guipane:CreateToggle({
-				Name = 'Hide ElevateV4 button',
+				Name = 'Hide NYX V5 button',
 				Default = hide or false,
 				Function = function(call)
 					button.BackgroundTransparency = call and 1 or 0.35
@@ -10689,7 +10737,7 @@ function mainapi:Save(newprofile)
 			target[key] = entry
 		else
 			skipped = true
-			warn('[ElevateV4] could not save '..tostring(key)..': '..tostring(entry))
+			warn('[NYX V5] could not save '..tostring(key)..': '..tostring(entry))
 		end
 	end
 
@@ -10962,7 +11010,7 @@ local scarcitybanner = Instance.new('TextLabel')
 scarcitybanner.Size = UDim2.fromScale(1, 0.02)
 scarcitybanner.Position = UDim2.fromScale(0, 0.97)
 scarcitybanner.BackgroundTransparency = 1
-scarcitybanner.Text = 'You dont elevate to survive but elevate to win. Join https://discord.gg/3RQ9Mdf3T or click the Discord button to join.'
+scarcitybanner.Text = 'Welcome to NYX V5. You dont settle to survive but rise to win. Join https://discord.gg/3RQ9Mdf3T or click the Discord button to join.'
 scarcitybanner.TextScaled = true
 scarcitybanner.TextColor3 = Color3.new(1, 1, 1)
 scarcitybanner.TextStrokeTransparency = 0.5
@@ -11196,7 +11244,7 @@ local reloadInProgress = false
 local function reloadAether(forceBootstrap)
 	if forceBootstrap == nil then forceBootstrap = true end
 	if reloadInProgress then
-		mainapi:CreateNotification('ElevateV4', 'A reinject is already in progress.', 4, 'warning')
+		mainapi:CreateNotification('NYX V5', 'A reinject is already in progress.', 4, 'warning')
 		return
 	end
 	reloadInProgress = true
@@ -11215,7 +11263,7 @@ local function reloadAether(forceBootstrap)
 			chunk(license)
 		end, debug and debug.traceback or tostring)
 		reloadInProgress = false
-		if not ok then warn('[ElevateV4] reload failed:', err) end
+		if not ok then warn('[NYX V5] reload failed:', err) end
 	end)
 end
 mainapi.ReloadAether = reloadAether
@@ -11254,9 +11302,9 @@ profiles:CreateButton({
 			importJsonBox:SetValue('', false)
 			importNameBox:SetValue('', false)
 			profiles:ChangeValue()
-			mainapi:CreateNotification('ElevateV4', 'Imported config '..result..'.', 5, 'info')
+			mainapi:CreateNotification('NYX V5', 'Imported config '..result..'.', 5, 'info')
 		else
-			mainapi:CreateNotification('ElevateV4', result, 8, 'alert')
+			mainapi:CreateNotification('NYX V5', result, 8, 'alert')
 		end
 	end,	Tooltip = 'Imports a JSON config from the text box, or from your clipboard if the text box is empty'
 })
@@ -11269,7 +11317,7 @@ profiles:CreateButton({
 		local raw = isfile(path) and select(2, pcall(readfile, path)) or nil
 		local config = type(raw) == 'string' and decodeJsonText(raw) or nil
 		if not config then
-			mainapi:CreateNotification('ElevateV4', 'There is no saved config for '..profile..' to export.', 8, 'alert')
+			mainapi:CreateNotification('NYX V5', 'There is no saved config for '..profile..' to export.', 8, 'alert')
 			return
 		end
 		local export = {name = profile, config = httpService:JSONEncode(config)}
@@ -11281,10 +11329,10 @@ profiles:CreateButton({
 		if not copied then
 			importJsonBox:SetValue(text, false)
 			importNameBox:SetValue(profile, false)
-			mainapi:CreateNotification('ElevateV4', 'No clipboard access, so '..profile..' was put in the import box instead.', 10, 'alert')
+			mainapi:CreateNotification('NYX V5', 'No clipboard access, so '..profile..' was put in the import box instead.', 10, 'alert')
 			return
 		end
-		mainapi:CreateNotification('ElevateV4', 'Exported '..profile..' to your clipboard.', 6, 'info')
+		mainapi:CreateNotification('NYX V5', 'Exported '..profile..' to your clipboard.', 6, 'info')
 	end,
 	Tooltip = 'Copies the current config as JSON, ready to paste back into Import JSON or share'
 })
@@ -11360,7 +11408,7 @@ mainapi:Clean(targets.Update)
 	header.Size = UDim2.fromOffset(196, 26)
 	header.Position = UDim2.fromOffset(12, 0)
 	header.BackgroundTransparency = 1
-	header.Text = 'ElevateV4 users in this server'
+	header.Text = 'NYX V5 users in this server'
 	header.TextXAlignment = Enum.TextXAlignment.Left
 	header.TextTruncate = Enum.TextTruncate.AtEnd
 	header.TextColor3 = color.Dark(uipallet.Text, 0.3)
@@ -11374,7 +11422,7 @@ mainapi:Clean(targets.Update)
 	empty.Size = UDim2.fromOffset(196, 26)
 	empty.Position = UDim2.fromOffset(12, 0)
 	empty.BackgroundTransparency = 1
-	empty.Text = 'Nobody else in this server runs ElevateV4'
+	empty.Text = 'Nobody else in this server runs NYX V5'
 	empty.TextXAlignment = Enum.TextXAlignment.Left
 	empty.TextTruncate = Enum.TextTruncate.AtEnd
 	empty.TextColor3 = color.Dark(uipallet.Text, 0.45)
@@ -11479,7 +11527,7 @@ mainapi:Clean(targets.Update)
 		for _, entry in list do
 			if selected[entry.UserId] then picked += 1 end
 		end
-		header.Text = 'ElevateV4 users in this server (' .. tostring(#list) .. ')'
+		header.Text = 'NYX V5 users in this server (' .. tostring(#list) .. ')'
 		if picked > 0 then
 			header.Text ..= ' - ' .. tostring(picked) .. ' picked'
 		end
@@ -11505,7 +11553,7 @@ mainapi:Clean(targets.Update)
 		if #targets == 0 then
 			panelapi.Refresh()
 			if #detectedList() == 0 then
-				mainapi:CreateNotification('Panel', 'No other ElevateV4 users are in this server right now', 8, 'alert')
+				mainapi:CreateNotification('Panel', 'No other NYX V5 users are in this server right now', 8, 'alert')
 			else
 				mainapi:CreateNotification('Panel', 'Pick the user this should act on in the list above', 8, 'alert')
 			end
@@ -11513,7 +11561,7 @@ mainapi:Clean(targets.Update)
 		end
 		local text
 		if verb == 'reveal' then
-			text = 'I am exploiting in ' .. panelapi.GameName() .. ' with ElevateV4'
+			text = 'I am exploiting in ' .. panelapi.GameName() .. ' with NYX V5'
 		end
 		local sent, failed, reason, names = 0, 0, nil, {}
 		for _, entry in targets do
@@ -11552,8 +11600,8 @@ mainapi:Clean(targets.Update)
 
 	action('Kick', 'kick', 'Leaves the game on the picked users with the owner message')
 	action('Kill', 'kill', 'Kills the picked users through their own clients')
-	action('Uninject', 'uninject', 'Unloads ElevateV4 inside the picked clients')
-	action('Reveal', 'reveal', 'Has the picked clients admit to using ElevateV4 in this game')
+	action('Uninject', 'uninject', 'Unloads NYX V5 inside the picked clients')
+	action('Reveal', 'reveal', 'Has the picked clients admit to using NYX V5 in this game')
 	action('Unhittable', 'unhittable', 'Stops the picked clients from attacking anyone')
 
 	render()
@@ -11611,7 +11659,7 @@ mainapi.AutoExecute = general:CreateToggle({
 	Function = function(enabled)
 		shared.AetherAutoExecute = enabled and true or false
 	end,
-	Tooltip = 'Runs ElevateV4 automatically after teleporting to another server. Turn off to only run it yourself from your executor'
+	Tooltip = 'Runs NYX V5 automatically after teleporting to another server. Turn off to only run it yourself from your executor'
 })
 local downgradeEntries = {}
 local versionPicker
@@ -11624,7 +11672,7 @@ versionPicker = general:CreateDropdown({
 		local entry = downgradeEntries[value]
 		if not entry then return end
 		writefile(versionPinPath, entry.Sha)
-		mainapi:CreateNotification('ElevateV4', 'Pinned v'..entry.Version..' ('..entry.Sha:sub(1, 7)..'). Reinjecting…', 6, 'info')
+		mainapi:CreateNotification('NYX V5', 'Pinned v'..entry.Version..' ('..entry.Sha:sub(1, 7)..'). Reinjecting…', 6, 'info')
 		reloadAether(true)
 	end,
 	Tooltip = 'Select one of the ten most recent previous script versions'
@@ -11633,7 +11681,7 @@ general:CreateButton({
 	Name = 'Use latest version',
 	Function = function()
 		if isfile(versionPinPath) then delfile(versionPinPath) end
-		mainapi:CreateNotification('ElevateV4', 'Latest version selected. Reinjecting…', 6, 'info')
+		mainapi:CreateNotification('NYX V5', 'Latest version selected. Reinjecting…', 6, 'info')
 		reloadAether(true)
 	end,
 	Tooltip = 'Clears the previous-version pin and reloads the latest source'
@@ -11733,7 +11781,7 @@ general:CreateButton({
 		Function = function(enabled)
 			pcall(telemetry.SetEnabled, enabled)
 		end,
-		Tooltip = 'Sends your Roblox name, session times, version, game and errors to the ElevateV4 backend. Never your IP or files'
+		Tooltip = 'Sends your Roblox name, session times, version, game and errors to the NYX V5 backend. Never your IP or files'
 	})
 	mainapi.UsageData.Save = nil
 	mainapi.UsageData.Load = function() end
@@ -11826,14 +11874,14 @@ end
 local updatingModules = false
 local function updateGameModules()
 	if updatingModules then
-		mainapi:CreateNotification('ElevateV4', 'A module update is already in progress.', 4, 'warning')
+		mainapi:CreateNotification('NYX V5', 'A module update is already in progress.', 4, 'warning')
 		return
 	end
 	updatingModules = true
 	task.spawn(function()
 		local function finish(message, kind)
 			updatingModules = false
-			mainapi:CreateNotification('ElevateV4', message, 6, kind)
+			mainapi:CreateNotification('NYX V5', message, 6, kind)
 		end
 		local ok, result, count = pcall(function()
 			local previousVersion = ''
@@ -11957,12 +12005,12 @@ modules:CreateButton({
 	Function = function()
 		local selected = tostring(forcedGameFile.Value or ''):match('^%s*(%d+)%s*$')
 		if not selected then
-			mainapi:CreateNotification('ElevateV4', 'Pick a game file above first.', 6, 'alert')
+			mainapi:CreateNotification('NYX V5', 'Pick a game file above first.', 6, 'alert')
 			return
 		end
 		writefile('ElevateV4/profiles/forcegameid.txt', selected)
 		writefile('ElevateV4/profiles/forcegame.txt', 'true')
-		mainapi:CreateNotification('ElevateV4', 'Reinjecting with the '..selected..' game file...', 5, 'info')
+		mainapi:CreateNotification('NYX V5', 'Reinjecting with the '..selected..' game file...', 5, 'info')
 		reloadAether()
 	end,
 	Tooltip = 'Reinjects now using the game file above'
@@ -12022,7 +12070,7 @@ guipane:CreateToggle({
 	Tooltip = 'Toggles visibility of these'
 })
 guipane:CreateToggle({
-	Name = 'Hide Vape Button',
+	Name = 'Hide NYX V5 Button',
 	Default = isfile('ElevateV4/profiles/hide.txt') and readfile('ElevateV4/profiles/hide.txt') == 'true' or false,
 	Function = function(enabled)
 		if mainapi.VapeButton then mainapi.VapeButton.Visible = not enabled end
@@ -12317,7 +12365,7 @@ local textguianimations = textgui:CreateToggle({
 })
 local textguiwatermark = textgui:CreateToggle({
 	Name = 'Watermark',
-	Tooltip = 'Renders a vape watermark',
+	Tooltip = 'Renders a NYX V5 watermark',
 	Function = function()
 		if mainapi.UpdateTextGUI then mainapi:UpdateTextGUI() end
 	end
@@ -13384,17 +13432,17 @@ end)()
 			table.insert(lines, string.format('[%s] %s%s', entry.Time, entry.Module, entry.Count > 1 and ' (x'..entry.Count..')' or ''))
 			table.insert(lines, entry.Message)
 		end
-		return #lines > 0 and table.concat(lines, '\n') or 'No ElevateV4 errors recorded this session.'
+		return #lines > 0 and table.concat(lines, '\n') or 'No NYX V5 errors recorded this session.'
 	end
 	function mainapi:RecordError(moduleName, message)
 		message = tostring(message):gsub('\n+', ' '):sub(1, 600)
 		local now, previous = os.clock(), self.ErrorLogs[#self.ErrorLogs]
-		if previous and previous.Module == tostring(moduleName or 'ElevateV4') and previous.Message == message and now - previous.At < 5 then
+		if previous and previous.Module == tostring(moduleName or 'NYX V5') and previous.Message == message and now - previous.At < 5 then
 			previous.Count += 1
 			previous.At, previous.Time = now, os.date('%H:%M:%S')
 			return
 		end
-		table.insert(self.ErrorLogs, {Module = tostring(moduleName or 'ElevateV4'), Message = message, At = now, Time = os.date('%H:%M:%S'), Count = 1})
+		table.insert(self.ErrorLogs, {Module = tostring(moduleName or 'NYX V5'), Message = message, At = now, Time = os.date('%H:%M:%S'), Count = 1})
 		while #self.ErrorLogs > 80 do table.remove(self.ErrorLogs, 1) end
 		if self.Telemetry and self.Telemetry.Report then pcall(self.Telemetry.Report, 'module', moduleName, message) end
 		if self.ErrorLogWindow and self.ErrorLogWindow.Refresh then self.ErrorLogWindow:Refresh() end
@@ -13412,7 +13460,7 @@ end)()
 		table.insert(mainapi.Windows, frame)
 		return frame
 	end
-	local diagnostics = window('AetherDiagnostics', 'ElevateV4 Diagnostics', UDim2.fromOffset(520, 390))
+	local diagnostics = window('AetherDiagnostics', 'NYX V5 Diagnostics', UDim2.fromOffset(520, 390))
 	local diagnosticsBody = Instance.new('TextLabel')
 	diagnosticsBody.Size, diagnosticsBody.Position, diagnosticsBody.BackgroundTransparency = UDim2.new(1, -28, 1, -96), UDim2.fromOffset(14, 46), 1
 	diagnosticsBody.TextXAlignment, diagnosticsBody.TextYAlignment, diagnosticsBody.TextWrapped = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true
@@ -13469,7 +13517,7 @@ end)()
 	mainapi:Clean(runService.Heartbeat:Connect(function()
 		if diagnostics.Visible and mainapi.DebugMode and mainapi.DebugMode.Enabled then diagnosticsBody.Text = diagnosticsText() end
 	end))
-	local errors = window('AetherErrorLogs', 'ElevateV4 Error Logs', UDim2.fromOffset(620, 390))
+	local errors = window('AetherErrorLogs', 'NYX V5 Error Logs', UDim2.fromOffset(620, 390))
 	local errorsBody = diagnosticsBody:Clone()
 	errorsBody.Size, errorsBody.Position, errorsBody.Parent = UDim2.new(1, -28, 1, -96), UDim2.fromOffset(14, 46), errors
 	errorsBody.TextWrapped, errorsBody.TextYAlignment = true, Enum.TextYAlignment.Top

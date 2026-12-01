@@ -684,7 +684,7 @@ function mc.Prepare(choice, codec, status)
 		end
 		return cache[path] or nil
 	end
-	for _, folder in {'ElevateV4', 'ElevateV4/assets', 'ElevateV4/assets/minecraft', mc.Root:sub(1, -2), dir:sub(1, -2)} do
+	for _, folder in {'NYX V5', 'ElevateV4/assets', 'ElevateV4/assets/minecraft', mc.Root:sub(1, -2), dir:sub(1, -2)} do
 		if not isfolder(folder) then makefolder(folder) end
 	end
 	local function save(name, img)

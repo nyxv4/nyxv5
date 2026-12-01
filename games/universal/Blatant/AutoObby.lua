@@ -385,7 +385,7 @@ run(function()
 				end
 				end)
 				if not ok then
-					warn('[ElevateV4] AutoObby: '..tostring(err))
+					warn('[NYX V5] AutoObby: '..tostring(err))
 					finish('Stopped because of an error, see the console', 'warning')
 				end
 			end))

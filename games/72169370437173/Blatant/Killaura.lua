@@ -241,7 +241,7 @@ run(function()
 					if not ok then
 						focus = nil
 						setGuard(false)
-						warn('[ElevateV4] Killaura: '..tostring(err))
+						warn('[NYX V5] Killaura: '..tostring(err))
 					end
 					task.wait()
 				until not Killaura.Enabled

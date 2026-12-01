@@ -18,7 +18,7 @@ run(function()
 	end)
 
 	if not success or typeof(json) ~= 'table' then
-		notif('ElevateV4', 'Invalid json format for fflag', 12, 'warning')
+		notif('NYX V5', 'Invalid json format for fflag', 12, 'warning')
 		return
 	end
 
@@ -39,9 +39,9 @@ run(function()
 	end
 
 	if applied > 0 then
-		notif('ElevateV4', applied..' FFlag'..(applied == 1 and '' or 's')..' applied'..(failed > 0 and ', '..failed..' refused' or '')..'. Go in a new game to take effect', 12, 'info')
+		notif('NYX V5', applied..' FFlag'..(applied == 1 and '' or 's')..' applied'..(failed > 0 and ', '..failed..' refused' or '')..'. Go in a new game to take effect', 12, 'info')
 	else
-		notif('ElevateV4', 'None of the FFlags could be applied', 12, 'warning')
+		notif('NYX V5', 'None of the FFlags could be applied', 12, 'warning')
 	end
     end
 
@@ -56,7 +56,7 @@ run(function()
 			end
 			ChangeFFlag(true)
 		elseif type(setfflag) == 'function' then
-			notif('ElevateV4', 'Inorder to disable fflags you have applied, You need to restart roblox', 20, 'info')
+			notif('NYX V5', 'Inorder to disable fflags you have applied, You need to restart roblox', 20, 'info')
 		end
 	end,
 	Tooltip = 'Applies fast flags that you paste in as JSON',

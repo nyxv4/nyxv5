@@ -1,7 +1,7 @@
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a SkyWars module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a SkyWars module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -865,7 +865,7 @@ run(function()
 end)
 
 if not skywars.Store then
-	notif('ElevateV4', 'SkyWars did not start because the game was still loading. Reinject once you are in the match.', 15, 'alert')
+	notif('NYX V5', 'SkyWars did not start because the game was still loading. Reinject once you are in the match.', 15, 'alert')
 end
 
 for _, v in {

@@ -2,7 +2,7 @@ local vape = shared.vape
 local loadstring = function(...)
 	local res, err = loadstring(...)
 	if err and vape then
-		vape:CreateNotification('ElevateV4', 'Failed to load : ' .. err, 30, 'alert')
+		vape:CreateNotification('NYX V5', 'Failed to load : ' .. err, 30, 'alert')
 	end
 	return res
 end
@@ -34,7 +34,7 @@ end
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a universal module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a universal module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -172,7 +172,7 @@ local function serverHop(pointer, filter)
 		table.insert(visited, game.JobId)
 	end
 	if not pointer then
-		notif('ElevateV4', 'Searching for an available server.', 2)
+		notif('NYX V5', 'Searching for an available server.', 2)
 	end
 
 	local suc, httpdata = pcall(function()
@@ -198,7 +198,7 @@ local function serverHop(pointer, filter)
 				cacheExpire, cache = tick() + 60, httpdata
 				table.insert(attempted, v.id)
 
-				notif('ElevateV4', 'Found! Teleporting.', 5)
+				notif('NYX V5', 'Found! Teleporting.', 5)
 				teleportService:TeleportToPlaceInstance(game.PlaceId, v.id)
 				return
 			end
@@ -207,11 +207,11 @@ local function serverHop(pointer, filter)
 		if data.nextPageCursor then
 			serverHop(data.nextPageCursor, filter)
 		else
-			notif('ElevateV4', 'Failed to find an available server.', 5, 'warning')
+			notif('NYX V5', 'Failed to find an available server.', 5, 'warning')
 		end
 	else
 		notif(
-			'ElevateV4',
+			'NYX V5',
 			'Failed to grab servers. (' .. (data and data.errors[1].message or 'no data') .. ')',
 			5,
 			'warning'

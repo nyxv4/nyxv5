@@ -1,7 +1,7 @@
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a BedFight module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a BedFight module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -897,9 +897,9 @@ run(function()
 end)
 
 if not bedfight.Sword then
-	notif('ElevateV4', 'BedFight did not start because the game was still loading. Reinject in a moment.', 15, 'alert')
+	notif('NYX V5', 'BedFight did not start because the game was still loading. Reinject in a moment.', 15, 'alert')
 elseif store.anticheat.Tripped then
-	notif('ElevateV4', 'The game\'s anticheat had already flagged this session before ElevateV4 loaded, so nothing you do reaches the server. Rejoin and load ElevateV4 before any other script.', 30, 'alert')
+	notif('NYX V5', 'The game\'s anticheat had already flagged this session before ElevateV4 loaded, so nothing you do reaches the server. Rejoin and load ElevateV4 before any other script.', 30, 'alert')
 end
 
 for _, v in {

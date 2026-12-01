@@ -92,7 +92,7 @@ run(function()
 
 	local function persist(plr, reason)
 		pcall(function()
-			if isfolder and not isfolder('ElevateV4') then makefolder('ElevateV4') end
+			if isfolder and not isfolder('NYX V5') then makefolder('NYX V5') end
 			local path = 'ElevateV4/exploiters.json'
 			local decoded = {}
 			if isfile and isfile(path) then

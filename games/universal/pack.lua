@@ -4,7 +4,7 @@ local vape = shared.vape
 local loadstring = function(...)
 	local res, err = loadstring(...)
 	if err and vape then
-		vape:CreateNotification('ElevateV4', 'Failed to load : ' .. err, 30, 'alert')
+		vape:CreateNotification('NYX V5', 'Failed to load : ' .. err, 30, 'alert')
 	end
 	return res
 end
@@ -36,7 +36,7 @@ end
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a universal module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a universal module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -174,7 +174,7 @@ local function serverHop(pointer, filter)
 		table.insert(visited, game.JobId)
 	end
 	if not pointer then
-		notif('ElevateV4', 'Searching for an available server.', 2)
+		notif('NYX V5', 'Searching for an available server.', 2)
 	end
 
 	local suc, httpdata = pcall(function()
@@ -200,7 +200,7 @@ local function serverHop(pointer, filter)
 				cacheExpire, cache = tick() + 60, httpdata
 				table.insert(attempted, v.id)
 
-				notif('ElevateV4', 'Found! Teleporting.', 5)
+				notif('NYX V5', 'Found! Teleporting.', 5)
 				teleportService:TeleportToPlaceInstance(game.PlaceId, v.id)
 				return
 			end
@@ -209,11 +209,11 @@ local function serverHop(pointer, filter)
 		if data.nextPageCursor then
 			serverHop(data.nextPageCursor, filter)
 		else
-			notif('ElevateV4', 'Failed to find an available server.', 5, 'warning')
+			notif('NYX V5', 'Failed to find an available server.', 5, 'warning')
 		end
 	else
 		notif(
-			'ElevateV4',
+			'NYX V5',
 			'Failed to grab servers. (' .. (data and data.errors[1].message or 'no data') .. ')',
 			5,
 			'warning'
@@ -9000,7 +9000,7 @@ run(function()
 				if not Freecam.Enabled then return end
 				local ok, err = pcall(step, dt)
 				if not ok then
-					warn('[ElevateV4] Freecam: '..tostring(err))
+					warn('[NYX V5] Freecam: '..tostring(err))
 				end
 			end)
 			Freecam:Clean(leave)
@@ -11230,7 +11230,7 @@ run(function()
 	end)
 
 	if not success or typeof(json) ~= 'table' then
-		notif('ElevateV4', 'Invalid json format for fflag', 12, 'warning')
+		notif('NYX V5', 'Invalid json format for fflag', 12, 'warning')
 		return
 	end
 
@@ -11251,9 +11251,9 @@ run(function()
 	end
 
 	if applied > 0 then
-		notif('ElevateV4', applied..' FFlag'..(applied == 1 and '' or 's')..' applied'..(failed > 0 and ', '..failed..' refused' or '')..'. Go in a new game to take effect', 12, 'info')
+		notif('NYX V5', applied..' FFlag'..(applied == 1 and '' or 's')..' applied'..(failed > 0 and ', '..failed..' refused' or '')..'. Go in a new game to take effect', 12, 'info')
 	else
-		notif('ElevateV4', 'None of the FFlags could be applied', 12, 'warning')
+		notif('NYX V5', 'None of the FFlags could be applied', 12, 'warning')
 	end
     end
 
@@ -11268,7 +11268,7 @@ run(function()
 			end
 			ChangeFFlag(true)
 		elseif type(setfflag) == 'function' then
-			notif('ElevateV4', 'Inorder to disable fflags you have applied, You need to restart roblox', 20, 'info')
+			notif('NYX V5', 'Inorder to disable fflags you have applied, You need to restart roblox', 20, 'info')
 		end
 	end,
 	Tooltip = 'Applies fast flags that you paste in as JSON',
@@ -12970,7 +12970,7 @@ run(function()
 
 		if profiler and (aeShare >= 0.2 or (longest and longest.Ms >= 25)) then
 			local top = files[1]
-			local name = top and top.File or 'ElevateV4'
+			local name = top and top.File or 'NYX V5'
 			local confidence = (aeShare >= 0.5 or (longest and longest.Ms >= window.Worst * 0.5)) and 'Confirmed' or 'Likely'
 			local detail = string.format('ElevateV4 code ran %sms per frame (%d%% of the %sms frame)', fmt(aePerFrame), math.floor(aeShare * 100), fmt(frameMs))
 			if top then detail ..= string.format('; %s alone %sms per frame (busiest line %s)', top.File, fmt(top.PerFrame), top.Top and top.Top.Label or '?') end
@@ -15482,7 +15482,7 @@ run(function()
 				end
 				end)
 				if not ok then
-					warn('[ElevateV4] AutoObby: '..tostring(err))
+					warn('[NYX V5] AutoObby: '..tostring(err))
 					finish('Stopped because of an error, see the console', 'warning')
 				end
 			end))

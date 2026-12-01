@@ -278,7 +278,7 @@ function api.ShowBanner(vape)
 		writeJson(SETTINGS_PATH, settings)
 		local kind = banner.level == 'critical' and 'alert' or banner.level == 'warning' and 'warning' or 'info'
 		pcall(function()
-			vape:CreateNotification('ElevateV4', banner.text:sub(1, 300), banner.level == 'critical' and 20 or 12, kind)
+			vape:CreateNotification('NYX V5', banner.text:sub(1, 300), banner.level == 'critical' and 20 or 12, kind)
 		end)
 	end)
 end

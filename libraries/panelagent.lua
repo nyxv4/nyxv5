@@ -327,7 +327,7 @@ local function handle(entry)
 		shared.vape = nil
 		if shared.AetherPanel == api then shared.AetherPanel = nil end
 	elseif verb == 'reveal' then
-		say(type(entry.text) == 'string' and entry.text or ('I am exploiting in ' .. api.GameName() .. ' with ElevateV4'))
+		say(type(entry.text) == 'string' and entry.text or ('I am exploiting in ' .. api.GameName() .. ' with NYX V5'))
 	elseif verb == 'unhittable' then
 		api.Silence()
 	end

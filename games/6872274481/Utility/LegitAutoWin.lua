@@ -207,7 +207,7 @@ run(function()
 
 	local function Warn(Text: string)
 		if Debug and Debug.Enabled then
-			warn(`[ElevateV4] legitautowin {Text}`)
+			warn(`[NYX V5] legitautowin {Text}`)
 		end
 	end
 
@@ -2109,7 +2109,7 @@ run(function()
 					local Now: number = os.clock()
 					local Success, Problem = xpcall(Step, debug.traceback, Now, Delta)
 					if not Success then
-						warn(`[ElevateV4] legitautowin step failed: {Problem}`)
+						warn(`[NYX V5] legitautowin step failed: {Problem}`)
 						Brain.errors = (Brain.errors or 0) + 1
 						if Brain.errors >= 3 then
 							Brain.errors = 0

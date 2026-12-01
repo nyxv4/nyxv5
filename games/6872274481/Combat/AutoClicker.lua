@@ -292,7 +292,7 @@ run(function()
 					local ok, err = pcall(clickOnce)
 					if not ok and not warned then
 						warned = true
-						warn('[ElevateV4] AutoClicker: '..tostring(err))
+						warn('[NYX V5] AutoClicker: '..tostring(err))
 					end
 				end))
 				AutoClicker:Clean(inputService.InputBegan:Connect(function(input)

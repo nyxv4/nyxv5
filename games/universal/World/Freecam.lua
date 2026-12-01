@@ -544,7 +544,7 @@ run(function()
 				if not Freecam.Enabled then return end
 				local ok, err = pcall(step, dt)
 				if not ok then
-					warn('[ElevateV4] Freecam: '..tostring(err))
+					warn('[NYX V5] Freecam: '..tostring(err))
 				end
 			end)
 			Freecam:Clean(leave)

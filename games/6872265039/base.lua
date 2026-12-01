@@ -1,7 +1,7 @@
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)
 	if not success then
-		warn('[ElevateV4] Skipped a module during startup: '..tostring(result))
+		warn('[NYX V5] Skipped a module during startup: '..tostring(result))
 	end
 	return success
 end
@@ -118,7 +118,7 @@ run(function()
 		local ok, result = pcall(Flamework.resolveDependency, id)
 		if ok and result ~= nil then return result end
 		local name = id:match('@(%w+)$') or id
-		warn('[ElevateV4] '..name..' is not available in this place: '..tostring(result))
+		warn('[NYX V5] '..name..' is not available in this place: '..tostring(result))
 		local stub = setmetatable({}, {
 			__index = function()
 				return function() end

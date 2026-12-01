@@ -2036,7 +2036,7 @@ run(function()
 	
 	local function Report(Text: string)
 		if Debug.Enabled then
-			warn(`[ElevateV4] AutoWin {Text}`)
+			warn(`[NYX V5] AutoWin {Text}`)
 		end
 	end
 	
@@ -2046,7 +2046,7 @@ run(function()
 		end
 		local Goal = Brain and Brain.goal
 		local Context: string = Goal and `{Goal.kind} {Goal.label} ({Goal.subgoal})` or "no goal"
-		warn(`[ElevateV4] AutoWin {Kind}: {Text} | {Context} | last failure: {Brain and tostring(Brain.failure) or "none"}`)
+		warn(`[NYX V5] AutoWin {Kind}: {Text} | {Context} | last failure: {Brain and tostring(Brain.failure) or "none"}`)
 	end
 	
 	local function SetGoal(Candidate, Now: number)
@@ -2581,7 +2581,7 @@ run(function()
 			ShowBlocks(Current)
 			if Debug.Enabled and Plan.Result.Decisions and Agent:Throttle("decisions") then
 				for _, v: any in Plan.Result.Decisions do
-					warn(`[ElevateV4] AutoWin {v.Summary}`)
+					warn(`[NYX V5] AutoWin {v.Summary}`)
 				end
 			end
 		end
@@ -5351,7 +5351,7 @@ run(function()
 		Brain.nextSummary = Now + Tuning.SummaryInterval
 		local State = Describe(Now)
 		if Debug.Enabled then
-			warn(string.format("[ElevateV4] AutoWin goal=%s target=%s action=%s score=%.1f alt=%s health=%d%% threat=%.0f route=%.1f blocks=%d progress=%d%% revision=%d/%d phase=%s failure=%s reason=%s",
+			warn(string.format("[NYX V5] AutoWin goal=%s target=%s action=%s score=%.1f alt=%s health=%d%% threat=%.0f route=%.1f blocks=%d progress=%d%% revision=%d/%d phase=%s failure=%s reason=%s",
 				State.Goal, tostring(State.Target), tostring(State.Action), State.Score, tostring(State.Alternative), State.Health, State.Threat, State.RouteCost, State.BuildCost,
 				State.Progress, State.PlanRevision, State.GoalRevision, State.Phase, tostring(State.LastFailure), tostring(State.Reason)))
 		end

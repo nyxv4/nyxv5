@@ -375,7 +375,7 @@ run(function()
 	local function reportShot(sent)
 		if shared.VapeDeveloper and not sent and tick() > lastWarn then
 			lastWarn = tick() + 5
-			warn('[ElevateV4] silentaim left a projectile alone: '..tostring(diagReason))
+			warn('[NYX V5] silentaim left a projectile alone: '..tostring(diagReason))
 		end
 		if not (Debug and Debug.Enabled) or tick() <= nextDiag then return end
 		nextDiag = tick() + 1

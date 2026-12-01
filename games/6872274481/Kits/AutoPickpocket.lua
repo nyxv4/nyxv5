@@ -71,7 +71,7 @@ run(function()
 
 					if not Success and tick() - Warned > 5 then
 						Warned = tick()
-						warn(`[ElevateV4] AutoPickpocket: {Error}`)
+						warn(`[NYX V5] AutoPickpocket: {Error}`)
 					end
 					task.wait(0.1)
 				until not AutoPickpocket.Enabled

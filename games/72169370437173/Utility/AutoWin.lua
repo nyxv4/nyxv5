@@ -267,7 +267,7 @@ run(function()
 				end)
 				if not ok then
 					attack(false)
-					warn('[ElevateV4] AutoWin: '..tostring(err))
+					warn('[NYX V5] AutoWin: '..tostring(err))
 				end
 				task.wait(fighting and 0.04 or 0.2)
 			until not AutoWin.Enabled or generation ~= token

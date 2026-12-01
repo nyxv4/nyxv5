@@ -381,7 +381,7 @@ run(function()
 		local input = {}
 		if mouse1 > 0 then input[#input + 1] = 'left mouse held (attacking / mining)' end
 		if mouse2 > 0 then input[#input + 1] = 'right mouse held (placing / aiming)' end
-		if menu then input[#input + 1] = 'ElevateV4 menu open' end
+		if menu then input[#input + 1] = 'NYX V5 menu open' end
 		lines[#lines + 1] = 'Input: '..(#input > 0 and table.concat(input, ', ') or 'no mouse buttons held')
 		local act = agg.Act
 		local fight = {}
@@ -421,15 +421,15 @@ run(function()
 
 		if profiler and (aeShare >= 0.2 or (longest and longest.Ms >= 25)) then
 			local top = files[1]
-			local name = top and top.File or 'ElevateV4'
+			local name = top and top.File or 'NYX V5'
 			local confidence = (aeShare >= 0.5 or (longest and longest.Ms >= window.Worst * 0.5)) and 'Confirmed' or 'Likely'
-			local detail = string.format('ElevateV4 code ran %sms per frame (%d%% of the %sms frame)', fmt(aePerFrame), math.floor(aeShare * 100), fmt(frameMs))
+			local detail = string.format('NYX V5 code ran %sms per frame (%d%% of the %sms frame)', fmt(aePerFrame), math.floor(aeShare * 100), fmt(frameMs))
 			if top then detail ..= string.format('; %s alone %sms per frame (busiest line %s)', top.File, fmt(top.PerFrame), top.Top and top.Top.Label or '?') end
 			if longest then
 				local described = describeKey(longest.Key)
 				detail ..= string.format('; longest single run %s took %sms', described.Label, fmt(longest.Ms))
 			end
-			cause(aeShare * 100 + (longest and longest.Ms or 0), confidence, 'ElevateV4: '..name, detail,
+			cause(aeShare * 100 + (longest and longest.Ms or 0), confidence, 'NYX V5: '..name, detail,
 				'Turn '..name:gsub('%.lua$', ''):match('[^/]+$')..' off to confirm, and send this report so it can be optimised')
 		end
 
@@ -447,7 +447,7 @@ run(function()
 				end
 			end
 			cause(spike and 60 or 25, spike and 'Likely' or 'Possible', 'Lua garbage collection',
-				string.format('the Lua heap dropped by %sMB in one frame (%sMB -> %sMB); ElevateV4 code was allocating about %sKB/s before it%s',
+				string.format('the Lua heap dropped by %sMB in one frame (%sMB -> %sMB); NYX V5 code was allocating about %sKB/s before it%s',
 					fmt(window.HeapDrop / 1024), fmt((window.HeapFirst or 0) / 1024), fmt((window.HeapLast or 0) / 1024), fmt(allocRate, 0),
 					#topAlloc > 0 and (' (most: '..table.concat(topAlloc, ', ')..')') or ''),
 				'A collection pause is caused by allocation over the previous seconds, not by the code running at that moment')
@@ -461,7 +461,7 @@ run(function()
 			cause(math.min(addsPerSecond / 20, 60), adds >= 1000 and 'Likely' or 'Possible', 'Burst of new objects in the world',
 				string.format('%d instances were created in %ss (normally %d/s); most were %s', adds, fmt(window.Seconds), math.floor(baseAddsPerSecond),
 					topClasses(window.Act.Classes, 4))
-				..(#listeners > 0 and ('; ElevateV4 handlers that run for every new object: '..table.concat(listeners, ', ')) or ''),
+				..(#listeners > 0 and ('; NYX V5 handlers that run for every new object: '..table.concat(listeners, ', ')) or ''),
 				'Effects, explosions, projectiles or map streaming. FPSBoost (Performance profile) removes most visual effects')
 		end
 		if window.Act.GuiAdds >= 200 then
@@ -469,7 +469,7 @@ run(function()
 			local listeners = profiler and playerGui and profiler.Listeners(playerGui.DescendantAdded) or {}
 			cause(20, 'Possible', 'Burst of new GUI elements',
 				string.format('%d GUI objects were created in %ss', window.Act.GuiAdds, fmt(window.Seconds))
-				..(#listeners > 0 and ('; ElevateV4 handlers on each one: '..table.concat(listeners, ', ')) or ''),
+				..(#listeners > 0 and ('; NYX V5 handlers on each one: '..table.concat(listeners, ', ')) or ''),
 				'Usually a menu, the shop or kill-feed/damage numbers being built')
 		end
 
@@ -487,8 +487,8 @@ run(function()
 		local heartbeat, heartbeatBefore = engineRise('Heartbeat', 12, 1.8)
 		if heartbeat and not physics then
 			cause(heartbeat, 'Possible', 'Game scripts and simulation',
-				string.format('the heartbeat step took up to %sms (normally %sms) without ElevateV4 code accounting for it', fmt(heartbeat), fmt(heartbeatBefore)),
-				'The game itself was busy; ElevateV4 handlers on game events are not timed, see the listeners above')
+				string.format('the heartbeat step took up to %sms (normally %sms) without NYX V5 code accounting for it', fmt(heartbeat), fmt(heartbeatBefore)),
+				'The game itself was busy; NYX V5 handlers on game events are not timed, see the listeners above')
 		end
 		local renderCpu = engineRise('RenderCPU', 12, 1.5)
 		local renderGpu = engineRise('RenderGPU', 12, 1.5)
@@ -522,15 +522,15 @@ run(function()
 			end
 			cause(window.Worst / 10, #culprits > 0 and 'Likely' or 'Possible', 'Freeze',
 				string.format('one frame took %sms', fmt(window.Worst, 0))
-				..(#culprits > 0 and ('; ElevateV4 code running then: '..table.concat(culprits, ', '))
-					or ('; no timed ElevateV4 code ran long enough to explain it'
+				..(#culprits > 0 and ('; NYX V5 code running then: '..table.concat(culprits, ', '))
+					or ('; no timed NYX V5 code ran long enough to explain it'
 						..(nearest and string.format(' (longest nearby: %s %sms)', describeKey(nearest.Key).Label, fmt(nearest.Ms)) or ''))),
 				#culprits > 0 and 'That code is the freeze'
 					or 'A freeze no timed code explains is the game, an untimed event handler, the executor or the system (memory pressure, asset loading, background programs)')
 		end
 		if #causes == 0 then
 			cause(0, 'Unknown', 'Not explained by anything measured',
-				string.format('ElevateV4 code used %sms per frame (%d%%); no GC pause, object burst, physics, render or network spike was seen', fmt(aePerFrame), math.floor(aeShare * 100)),
+				string.format('NYX V5 code used %sms per frame (%d%%); no GC pause, object burst, physics, render or network spike was seen', fmt(aePerFrame), math.floor(aeShare * 100)),
 				'Most likely outside the game: GPU, thermal throttling, background programs or the executor')
 		end
 		table.sort(causes, function(a, b) return a.Score > b.Score end)
@@ -1280,11 +1280,11 @@ run(function()
 		local executor = 'Unknown'
 		pcall(function() executor = identifyexecutor and select(1, identifyexecutor()) or executor end)
 
-		line('# ElevateV4 Performance Report')
+		line('# NYX V5 Performance Report')
 		line('Generated: '..os.date('%Y-%m-%d %H:%M:%S'))
 		line('')
 		line('## Environment')
-		line('- ElevateV4 version: '..version)
+		line('- NYX V5 version: '..version)
 		line('- Loader identity: '..commit)
 		line('- Game: '..tostring(game.Name)..' (PlaceId '..tostring(game.PlaceId)..', GameId '..tostring(game.GameId)..')')
 		line('- Game pack: '..tostring(vape.Place or 'unknown'))
@@ -1334,7 +1334,7 @@ run(function()
 					for _, entry in ipairs(d.Doing) do line('- '..entry) end
 					line('')
 					if d.Measured then
-						line(string.format('**ElevateV4 code during the drop** (%sms per frame, %d%% of frame time)', fmt(d.AePerFrame, 2), math.floor(d.AeShare * 100)))
+						line(string.format('**NYX V5 code during the drop** (%sms per frame, %d%% of frame time)', fmt(d.AePerFrame, 2), math.floor(d.AeShare * 100)))
 						local shown = 0
 						for _, file in ipairs(d.Files) do
 							if file.PerFrame < 0.01 then break end
@@ -1343,14 +1343,14 @@ run(function()
 							shown += 1
 							if shown >= 8 then break end
 						end
-						if shown == 0 then line('- No measurable ElevateV4 code ran.') end
+						if shown == 0 then line('- No measurable NYX V5 code ran.') end
 						if #d.Slow > 0 then
 							line('- Single runs over 4ms around the drop:')
 							for _, entry in ipairs(d.Slow) do line('  - '..entry) end
 						end
 						line('- Not timed: handlers on game events (instance added, remotes, input), which show up under the causes above when they matter.')
 					else
-						line('**ElevateV4 code**: the profiler is not loaded, so code cost was not measured.')
+						line('**NYX V5 code**: the profiler is not loaded, so code cost was not measured.')
 					end
 					line('')
 					line('**Engine**')
@@ -1370,7 +1370,7 @@ run(function()
 			end
 		end
 		line('')
-		line('## ElevateV4 code cost this session')
+		line('## NYX V5 code cost this session')
 		if profiler then
 			local seconds = math.max(os.clock() - state.startedAt, 1)
 			local files = codeByFile(profiler.Totals(), 1)
@@ -1393,7 +1393,7 @@ run(function()
 		for _, entry in ipairs(enabledModules()) do
 			names[#names + 1] = entry.Connections > 0 and (entry.Name..' ('..entry.Connections..')') or entry.Name
 		end
-		line(#names > 0 and table.concat(names, ', ') or 'No ElevateV4 modules are enabled.')
+		line(#names > 0 and table.concat(names, ', ') or 'No NYX V5 modules are enabled.')
 		line('(numbers are active frame connections)')
 		line('')
 		line('## Errors')
