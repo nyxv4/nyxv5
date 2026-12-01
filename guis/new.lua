@@ -5991,7 +5991,7 @@ function mainapi:CreateCategory(categorysettings)
 			self.DisplayName = tostring(displayName or self.Name)
 			local shown = mainapi.NoModuleSpacing and mainapi.NoModuleSpacing.Enabled and self.DisplayName:gsub(' ', '') or self.DisplayName
 			moduletitle.Text = shown
-			moduletitle.Size = UDim2.fromOffset(math.min(getfontsize(shown, moduletitle.TextSize, moduletitle.FontFace).X + 4, 130), 40)
+			moduletitle.Size = UDim2.fromOffset(math.min(getfontsize(shown, moduletitle.TextSize, moduletitle.FontFace).X + 4, 172), 40)
 			if self.Bind.Button then self.Bind.Button.Text = shown end
 		end
 		moduleapi:SetDisplayName(moduleapi.DisplayName)
