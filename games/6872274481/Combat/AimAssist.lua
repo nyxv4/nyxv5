@@ -93,6 +93,7 @@ run(function()
 				shakeClock = 0
 				local bindName = 'NYXAimAssist'..httpService:GenerateGUID(false)
 				local function update(dt)
+					dt = dt or 1 / 60
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
 	
@@ -140,7 +141,7 @@ run(function()
 							if perspective == 'Mouse' then
 								local cframe, speed = aimfuncs[Mode.Value](gameCamera.CFrame, ent, dt)
 								lastShakeYaw = 0
-								local viewport = gameCamera:WorldToViewportPoint(cframe.Position)
+								local viewport = gameCamera:WorldToViewportPoint(getAim(ent))
 								local pos = (Vector2.new(viewport.X, viewport.Y) - inputService:GetMouseLocation()) * (speed / 15)
 								mousemoverel(pos.X, pos.Y)
 							elseif perspective == 'First person' or (perspective == 'Dynamic' and firstPerson) then
@@ -164,7 +165,7 @@ run(function()
 						lasttarget = nil
 					end
 				end
-				runService:BindToRenderStep(bindName, Enum.RenderPriority.Camera.Value + 2, update)
+				runService:BindToRenderStep(bindName, Enum.RenderPriority.Last.Value, update)
 				AimAssist:Clean(function()
 					runService:UnbindFromRenderStep(bindName)
 				end)
