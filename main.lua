@@ -96,8 +96,8 @@ pcall(function()
 	end)
 	local latest = ok and type(res) == 'string' and res:match('"sha"%s*:%s*"(%x+)"')
 	if not latest then return end
-	local installed = ''
-	if isfile(commitFile) then
+	local installed = type(shared.ElevateV4Commit) == 'string' and shared.ElevateV4Commit or ''
+	if installed == '' and isfile(commitFile) then
 		local okRead, body = pcall(readfile, commitFile)
 		if okRead and type(body) == 'string' then
 			installed = body:gsub('%s+', '')
@@ -181,6 +181,8 @@ local function installedCommit()
 	end
 	return 'main'
 end
+
+SOURCE_COMMIT = installedCommit()
 
 local function packKey(folder, list)
 	return hashString(folder..'\n'..installedCommit()..'\n'..list)
