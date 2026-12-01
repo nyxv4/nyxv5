@@ -455,7 +455,7 @@ run(function()
 	                            for Pass: number = 1, 2 do
 	                                for Index: number, Entry: any in HitPending do
 	                                    local Elapsed: number = Received - Entry.timer
-	                                    local Implied: number = Stamp - Entry.timer
+	                                    local Implied: number = Stamp - Entry.clock
 	                                    if Entry.target == DamageTable.entityInstance and Elapsed >= 0 and Elapsed < Lifetime and (Pass == 2 or Implied >= Lowest) then
 	                                        local Difference: number = TransitMin and math.abs(Implied - Center) or Index - 1
 	                                        if Difference < Best then
@@ -480,7 +480,7 @@ run(function()
 	                        TargetStamps[DamageTable.entityInstance] = Stamp
 	                        if Selected then
 	                            local Entry = HitPending[Selected]
-	                            local Transit: number = Stamp - (HitregTiming.MatchTransit and Entry.timer or Entry.clock)
+	                            local Transit: number = Stamp - Entry.clock
 	                            local Confirmation: number = HitregTiming.MatchTransit and (Received - Entry.timer) or (tick() - Entry.sent)
 	                            local Usable: boolean = not (Previous and Stamp <= Previous)
 	                            if Usable and #TransitRecent >= HitregTiming.OutlierSamples then
@@ -509,7 +509,7 @@ run(function()
 	                        end
 	                        if Selected then
 	                            local Entry = HitPending[Selected]
-	                            local Transit: number = Stamp - (HitregTiming.MatchTransit and Entry.timer or Entry.clock)
+	                            local Transit: number = Stamp - Entry.clock
 	                            local Confirmation: number = HitregTiming.MatchTransit and (Received - Entry.timer) or (tick() - Entry.sent)
 	                            table.insert(TransitSamples, Transit)
 	                            if #TransitSamples > HitregTiming.Window then
