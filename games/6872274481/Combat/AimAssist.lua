@@ -48,12 +48,12 @@ run(function()
 	local function shakeSample(dt)
 		if Shake.Value <= 0 then return 0, 0, 0, 0 end
 		shakeClock += dt
-		local t = shakeClock * 5.5
+		local t = shakeClock * 11
 		local horiz = math.sin(t) + math.sin(t * 2.63 + 1.7) * 0.35
-		local yaw = horiz * math.rad(Shake.Value * 0.05)
-		local pitch = math.sin(t * 0.83 + 0.6) * math.rad(Shake.Value * 0.015)
-		local roll = math.sin(t * 0.71 + 2.2) * math.rad(Shake.Value * 0.01)
-		return horiz * Shake.Value * 0.012, pitch, yaw, roll
+		local yaw = horiz * math.rad(Shake.Value * 0.035)
+		local pitch = math.sin(t * 0.83 + 0.6) * math.rad(Shake.Value * 0.01)
+		local roll = math.sin(t * 0.71 + 2.2) * math.rad(Shake.Value * 0.008)
+		return horiz * Shake.Value * 0.006, pitch, yaw, roll
 	end
 	local function aimError(localcframe, targetPos)
 		local toTarget = targetPos - localcframe.Position
