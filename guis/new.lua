@@ -8459,7 +8459,8 @@ function mainapi:CreateSearch()
 	end))
 	task.spawn(function()
 		while searchbkg.Parent do
-			for _, result in searchResults do
+			if #searchResults > 0 and clickgui and clickgui.Visible then
+				for _, result in searchResults do
 				local button, source = result.Button, result.Source
 				if button.Parent and source.Parent then
 					pcall(function()
@@ -8480,6 +8481,7 @@ function mainapi:CreateSearch()
 						end
 					end)
 				end
+			end
 			end
 			task.wait(0.1)
 		end
