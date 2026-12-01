@@ -1,7 +1,5 @@
 local license = ... or {}
 local accent = {Hue = 0.93, Sat = 0.8, Value = 1, Notch = 6}
-local sakura = Color3.fromRGB(255, 105, 180)
-local sakuraSoft = Color3.fromRGB(255, 183, 213)
 local function installedVersionLabel()
 	local ok, body = pcall(readfile, 'ElevateV4/profiles/version.txt')
 	if ok and type(body) == 'string' then
@@ -80,7 +78,10 @@ local scale
 local gui
 local mobileBlur
 
-local color = {}
+local color = {
+	Sakura = Color3.fromRGB(255, 105, 180),
+	SakuraSoft = Color3.fromRGB(255, 183, 213)
+}
 local tween = {
 	tweens = {},
 	tweenstwo = {}
@@ -326,7 +327,7 @@ end
 local function addWindowStroke(parent, transparency)
 	local stroke = Instance.new('UIStroke')
 	stroke.Name = 'EdgeStroke'
-	stroke.Color = sakuraSoft
+	stroke.Color = color.SakuraSoft
 	stroke.Transparency = transparency or 0.88
 	stroke.Thickness = 1
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -334,7 +335,7 @@ local function addWindowStroke(parent, transparency)
 	return stroke
 end
 
-local function addPetal(parent, position, size, rotation, transparency)
+function color.AddPetal(parent, position, size, rotation, transparency)
 	local petal = Instance.new('TextLabel')
 	petal.Name = 'Petal'
 	petal.Size = UDim2.fromOffset(size or 12, size or 12)
@@ -342,7 +343,7 @@ local function addPetal(parent, position, size, rotation, transparency)
 	petal.BackgroundTransparency = 1
 	petal.Text = '\u{273F}'
 	petal.TextSize = size or 12
-	petal.TextColor3 = sakura
+	petal.TextColor3 = color.Sakura
 	petal.TextTransparency = transparency or 0.6
 	petal.FontFace = uipallet.Font
 	petal.Rotation = rotation or 0
@@ -4513,7 +4514,7 @@ function mainapi:CreateGUI()
 	logov5.Position = UDim2.new(1, -14, 0, 0)
 	logov5.BackgroundTransparency = 1
 	logov5.Text = 'V5'
-	logov5.TextColor3 = sakura
+	logov5.TextColor3 = color.Sakura
 	logov5.TextSize = 10
 	logov5.FontFace = uipallet.FontSemiBold
 	logov5.TextXAlignment = Enum.TextXAlignment.Right
@@ -7875,12 +7876,12 @@ function mainapi:CreateWelcome()
 	logotext.Size = UDim2.fromScale(1, 1)
 	logotext.BackgroundTransparency = 1
 	logotext.Text = 'N'
-	logotext.TextColor3 = sakura
+	logotext.TextColor3 = color.Sakura
 	logotext.TextSize = 16
 	logotext.FontFace = uipallet.FontSemiBold
 	logotext.Parent = logobg
-	addPetal(card, UDim2.fromOffset(6, 6), 11, -18, 0.55)
-	addPetal(card, UDim2.new(1, -17, 0, 8), 9, 24, 0.55)
+	color.AddPetal(card, UDim2.fromOffset(6, 6), 11, -18, 0.55)
+	color.AddPetal(card, UDim2.new(1, -17, 0, 8), 9, 24, 0.55)
 
 	local title = Instance.new('TextLabel')
 	title.Name = 'Title'
@@ -8566,8 +8567,8 @@ local function createPanel(config)
 	addCorner(window)
 	addWindowStroke(window)
 	makeDraggable(window)
-	addPetal(window, UDim2.new(0, 5, 1, -15), 10, -16, 0.6)
-	addPetal(window, UDim2.new(1, -15, 1, -15), 10, 14, 0.6)
+	color.AddPetal(window, UDim2.new(0, 5, 1, -15), 10, -16, 0.6)
+	color.AddPetal(window, UDim2.new(1, -15, 1, -15), 10, 14, 0.6)
 	local modal = Instance.new('TextButton')
 	modal.BackgroundTransparency = 1
 	modal.Text = ''
@@ -9159,9 +9160,9 @@ function mainapi:CreateOnline()
 	local logo = Instance.new('TextLabel')
 	logo.Name = 'Icon'; logo.Size = UDim2.fromOffset(16, 16); logo.Position = UDim2.fromOffset(10, 10)
 	logo.BackgroundTransparency = 1; logo.Text = 'N'; logo.TextSize = 13
-	logo.TextColor3 = sakura; logo.FontFace = uipallet.FontSemiBold; logo.Parent = window
-	addPetal(window, UDim2.fromOffset(1, 3), 9, 18, 0.55)
-	addPetal(window, UDim2.new(1, -26, 1, -13), 8, -14, 0.55)
+	logo.TextColor3 = color.Sakura; logo.FontFace = uipallet.FontSemiBold; logo.Parent = window
+	color.AddPetal(window, UDim2.fromOffset(1, 3), 9, 18, 0.55)
+	color.AddPetal(window, UDim2.new(1, -26, 1, -13), 8, -14, 0.55)
 	local title = Instance.new('TextLabel')
 	title.Size, title.Position = UDim2.fromOffset(140, 38), UDim2.fromOffset(36, 0)
 	title.BackgroundTransparency, title.Text = 1, 'NYX V5 Home'

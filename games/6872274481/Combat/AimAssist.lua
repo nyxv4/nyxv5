@@ -44,16 +44,12 @@ run(function()
 		return ent.RootPart.Position
 	end
 	
-	local started, lasttarget, nextsearch, shakeClock = 0, nil, 0, 0
+	local started, lasttarget, nextsearch, shakeClock, lastShakeYaw = 0, nil, 0, 0, 0
 	local function shakeSample(dt)
-		if Shake.Value <= 0 then return 0, 0, 0, 0 end
+		if Shake.Value <= 0 then return 0, 0 end
 		shakeClock += dt
-		local t = shakeClock * 11
-		local horiz = math.sin(t) + math.sin(t * 2.63 + 1.7) * 0.35
-		local yaw = horiz * math.rad(Shake.Value * 0.035)
-		local pitch = math.sin(t * 0.83 + 0.6) * math.rad(Shake.Value * 0.01)
-		local roll = math.sin(t * 0.71 + 2.2) * math.rad(Shake.Value * 0.008)
-		return horiz * Shake.Value * 0.006, pitch, yaw, roll
+		local s = math.sin(shakeClock * 12.5)
+		return s * Shake.Value * 0.005, s * math.rad(Shake.Value * 0.03)
 	end
 	local function aimError(localcframe, targetPos)
 		local toTarget = targetPos - localcframe.Position
@@ -64,7 +60,7 @@ run(function()
 	end
 	local aimfuncs = {
 		Simple = function(localcframe, ent, fps)
-			local ox, pitch, yaw, roll = shakeSample(fps)
+			local ox, yaw = shakeSample(fps)
 			local right = localcframe.RightVector
 			local flat = Vector3.new(right.X, 0, right.Z)
 			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
@@ -72,10 +68,10 @@ run(function()
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
 			speed = speed * math.clamp(0.55 + aimError(localcframe, targetPos) * 1.2, 0.55, 1.5)
 			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, targetPos), speed * fps)
-			return cframe * CFrame.Angles(pitch, yaw, roll), speed
+			return cframe * CFrame.Angles(0, yaw, 0), speed, yaw
 		end,
 		Adaptive = function(localcframe, ent, fps)
-			local ox, pitch, yaw, roll = shakeSample(fps)
+			local ox, yaw = shakeSample(fps)
 			local right = localcframe.RightVector
 			local flat = Vector3.new(right.X, 0, right.Z)
 			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
@@ -83,7 +79,7 @@ run(function()
 			local prog = t < 0.5 and 4 * t * t * t or 1 - math.pow(-2 * t + 2, 3) / 2
 			local speed = ((AimSpeed.Value * 0.1 * prog) + (1 - prog) + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 5)) / Smoothness.Value
 			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + flat * ox), speed * fps)
-			return cframe * CFrame.Angles(pitch, yaw, roll), speed
+			return cframe * CFrame.Angles(0, yaw, 0), speed, yaw
 		end
 	}
 	
@@ -141,15 +137,18 @@ run(function()
 							local perspective = AimMode.Value
 							if perspective == 'Mouse' then
 								local cframe, speed = aimfuncs[Mode.Value](gameCamera.CFrame, ent, dt)
+								lastShakeYaw = 0
 								local viewport = gameCamera:WorldToViewportPoint(cframe.Position)
 								local pos = (Vector2.new(viewport.X, viewport.Y) - inputService:GetMouseLocation()) * (speed / 15)
 								mousemoverel(pos.X, pos.Y)
 							elseif perspective == 'First person' or (perspective == 'Dynamic' and firstPerson) then
 								if not firstPerson then return end
-								local cframe = aimfuncs[Mode.Value](gameCamera.CFrame, ent, dt)
+								local cframe, _, yaw = aimfuncs[Mode.Value](gameCamera.CFrame * CFrame.Angles(0, -lastShakeYaw, 0), ent, dt)
+								lastShakeYaw = yaw
 								gameCamera.CFrame = cframe
 							elseif perspective == 'Third person' or (perspective == 'Dynamic' and not firstPerson) then
 								if firstPerson then return end
+								lastShakeYaw = 0
 								local cframe = aimfuncs[Mode.Value](root.CFrame, ent, dt)
 								local direction = cframe.LookVector * Vector3.new(1, 0, 1)
 								if direction.Magnitude > 0 then
@@ -166,6 +165,7 @@ run(function()
 			else
 				lasttarget = nil
 				shakeClock = 0
+				lastShakeYaw = 0
 				if entitylib.isAlive then
 					entitylib.character.Humanoid.AutoRotate = true
 				end
