@@ -663,6 +663,12 @@ run(function()
 	                    if Sword then
 	                        local Root: BasePart = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart or Entity.character.RootPart
 	                        TrackTrail((store.rootpart or Root).Position, os.clock())
+	                        local PingEstimate: number = LocalPlayer:GetNetworkPing()
+	                        TargetLag = math.clamp(0.06 + PingEstimate * 0.5, 0.12, 0.4)
+	                        SelfLag = math.clamp(0.05 + PingEstimate * 0.4, 0.09, 0.3)
+	                        SelfLagLow = math.clamp(SelfLag - 0.02, 0.05, SelfLag)
+	                        SelfLagHigh = math.clamp(SelfLag + 0.02, SelfLag, 0.35)
+	                        ClaimLag = math.clamp(0.03 + PingEstimate * 0.3, 0.05, 0.25)
 	                        if not Entity.isAlive or (os.clock() - ScanClock) >= ScanInterval then
 	                            Entities = Entity.AllPosition({
 	                                Origin = Root.Position,
@@ -793,7 +799,8 @@ run(function()
 	                                local HitDelay: number = Hitreg.Value == "Burst" and math.max(GhostDelay, AttackSpeed.Value, BurstWait) or (HighHitreg.Enabled and math.max(math.min(Spacing, 10/35), AttackSpeed.Value, GameCooldown) or math.max(HitBudget, Spacing + GhostDelay + Margin, AttackSpeed.Value, GameCooldown))
 	                                local Deadline: number = math.max(SwingCooldown + HitDelay, LastHit + GapMin, tick() + GameCooldown)
 	                                local Tracked: boolean = Hitreg.Value ~= "Burst" and type(v.Character:GetAttribute("LastDamageTakenTime")) == "number"
-	                                local LatencyGuard, Waiting = Tracked and Stock and HighHitreg.Enabled and LocalPlayer:GetNetworkPing() >= 0.12, false
+	                                local PingNow: number = LocalPlayer:GetNetworkPing()
+	                                local LatencyGuard, Waiting = Tracked and PingNow >= 0.12 and (PingNow >= 0.2 or (Stock and HighHitreg.Enabled)), false
 	                                if Tracked then
 	                                    Deadline = math.max(Deadline, math.min(HitDeadline, LastHit + HitDelay + HitregTiming.HoldCap))
 	                                end
