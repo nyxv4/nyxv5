@@ -91,7 +91,8 @@ run(function()
 			if callback then
 				local rotate = 0
 				shakeClock = 0
-				AimAssist:Clean(runService.PostSimulation:Connect(function(dt)
+				local bindName = 'NYXAimAssist'..httpService:GenerateGUID(false)
+				local function update(dt)
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
 	
@@ -162,7 +163,11 @@ run(function()
 					else
 						lasttarget = nil
 					end
-				end))
+				end
+				runService:BindToRenderStep(bindName, Enum.RenderPriority.Camera.Value + 2, update)
+				AimAssist:Clean(function()
+					runService:UnbindFromRenderStep(bindName)
+				end)
 			else
 				lasttarget = nil
 				shakeClock = 0
