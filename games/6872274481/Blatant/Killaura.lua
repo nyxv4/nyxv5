@@ -153,6 +153,8 @@ run(function()
 	ArcCheck.FilterType = Enum.RaycastFilterType.Exclude
 	local AttackRemote = {FireServer = function() end}
 	local SwordSwingMiss = {FireServer = function() end}
+	local RemotesReady = false
+	local DebugShots, DebugWhiffs = 0, 0
 	local ProjectileRemote = bedwars.Handler:Get("ProjectileFire")
 	local FastHitPending, LastShot = nil, 0
 	local ArrivalFloor: number = SwordTiming.ArrivalFloor
@@ -254,9 +256,22 @@ run(function()
 	end
 	
 	task.spawn(function()
-	    AttackRemote = bedwars.Handler:Get("SwordHit")
-	    SwordSwingMiss = bedwars.Handler:Get("SwordSwingMiss")
-	    do local lim = AttackRemote:GetRateLimit() or 210; HitBudget = math.clamp(60 / math.max(lim, 1), 0.05, 0.30) end
+	    for _ = 1, 240 do
+	        local okA, attack = pcall(function() return bedwars.Handler:Get("SwordHit") end)
+	        local okM, miss = pcall(function() return bedwars.Handler:Get("SwordSwingMiss") end)
+	        if okA and attack and attack.Remote and okM and miss and miss.Remote then
+	            AttackRemote, SwordSwingMiss = attack, miss
+	            RemotesReady = true
+	            break
+	        end
+	        task.wait(0.5)
+	    end
+	    if RemotesReady then
+	        local lim = AttackRemote:GetRateLimit() or 210
+	        HitBudget = math.clamp(60 / math.max(lim, 1), 0.05, 0.30)
+	    else
+	        warn("[NYX V5] Killaura: SwordHit/SwordSwingMiss remotes never resolved - attacks disabled")
+	    end
 	end)
 	
 	local FireRates: {[string]: number} = {}
@@ -662,7 +677,7 @@ run(function()
 	
 	                    store.attacking = false
 	                    store.KillauraTarget = nil
-	                    if Sword then
+	                    if Sword and RemotesReady then
 	                        local Root: BasePart = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart or Entity.character.RootPart
 	                        TrackTrail((store.rootpart or Root).Position, os.clock())
 	                        local PingEstimate: number = LocalPlayer:GetNetworkPing()
@@ -793,6 +808,7 @@ run(function()
 	                                            weapon = Sword.tool,
 	                                            chargeRatio = 0
 	                                        })
+	                                        DebugWhiffs += 1
 	                                    end
 	                                    continue
 	                                end
@@ -834,7 +850,7 @@ run(function()
 	                                        RetryAt = 0
 	                                    elseif Unconfirmed.target == v.Character then
 	                                        RetryAt = 0
-	                                        Retry = Tracked and AttackRemote:GetCurrentRequests() < AttackRemote:GetRateLimit() * HitregTiming.RetryBudget
+	                                        Retry = Tracked and (AttackRemote.GetCurrentRequests == nil or AttackRemote:GetCurrentRequests() < AttackRemote:GetRateLimit() * HitregTiming.RetryBudget)
 	                                        if Retry then
 	                                            Deadline = tick()
 	                                            RetryUntil = tick() + HitregTiming.RetryHold
@@ -932,6 +948,7 @@ run(function()
 	                                                selfPosition = {value = HitPosition}
 	                                            }
 	                                        })
+	                                        DebugShots += 1
 	                                        RetryAt = 0
 	                                        if Tracked and not Retry and Stock and HighHitreg.Enabled and ConfirmMin and tick() < RetryUntil then
 	                                            local RetryWait: number = ConfirmMin + HitregTiming.Spread + HitregTiming.RetryMargin
@@ -1014,6 +1031,7 @@ run(function()
 	                                            weapon = Sword.tool,
 	                                            chargeRatio = 0
 	                                        })
+	                                        DebugWhiffs += 1
 	                                    end
 	                                end
 	                            end
@@ -1066,17 +1084,19 @@ run(function()
 	                            weapon = Sword.tool,
 	                            chargeRatio = 0
 	                        })
+	                        DebugWhiffs += 1
 	                    end
 	
 	                    UpdateVisuals(Attacked, BoxData)
 
                     if HitregDebug.Enabled and tick() - DebugAt > 1.5 then
                         DebugAt = tick()
-                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms",
+                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms shots=%d whiffs=%d ready=%s",
                             LocalPlayer:GetNetworkPing() * 1000, TargetLag, SelfLag, ClaimLag,
                             TransitMin and string.format("%.3f", TransitMin) or "n/a",
                             ConfirmMin and string.format("%.3f", ConfirmMin) or "n/a",
-                            HitregTiming.Spread, GhostDelay, #HitPending, #GhostPending, FrameTime * 1000))
+                            HitregTiming.Spread, GhostDelay, #HitPending, #GhostPending, FrameTime * 1000,
+                            DebugShots, DebugWhiffs, RemotesReady and "yes" or "no"))
                     end
 	
 	                    if Face.Enabled and Attacked[1] then
