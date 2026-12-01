@@ -17,7 +17,6 @@ run(function()
 	local Mouse
 	local Limit
 	
-	local rng = Random.new()
 	local cache = setmetatable({}, {__mode = 'k'})
 	
 	local function getAim(ent)
@@ -45,17 +44,29 @@ run(function()
 		return ent.RootPart.Position
 	end
 	
-	local started, lasttarget, nextsearch = 0, nil, 0
+	local started, lasttarget, nextsearch, shakeClock = 0, nil, 0, 0
+	local function shakeOffset(localcframe, dt)
+		if Shake.Value <= 0 then return Vector3.zero end
+		shakeClock += dt
+		local right = localcframe.RightVector
+		local flat = Vector3.new(right.X, 0, right.Z)
+		flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
+		local amp = Shake.Value * 0.012
+		local t = shakeClock * 5.5
+		local horiz = math.sin(t) + math.sin(t * 2.63 + 1.7) * 0.35
+		local vert = math.sin(t * 0.83 + 0.6) * 0.18
+		return flat * (horiz * amp) + Vector3.yAxis * (vert * amp)
+	end
 	local aimfuncs = {
 		Simple = function(localcframe, ent, fps)
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + Vector3.new((rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps)), speed * fps), speed
+			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeOffset(localcframe, fps)), speed * fps), speed
 		end,
 		Adaptive = function(localcframe, ent, fps)
 			local t = math.min(tick() - started, 1)
 			local prog = t < 0.5 and 4 * t * t * t or 1 - math.pow(-2 * t + 2, 3) / 2
 			local speed = ((AimSpeed.Value * 0.1 * prog) + (1 - prog) + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 5)) / Smoothness.Value
-			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + Vector3.new((rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps, (rng:NextNumber() - 0.5) * Shake.Value * fps)), speed * fps), speed
+			return localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + shakeOffset(localcframe, fps)), speed * fps), speed
 		end
 	}
 	
@@ -65,6 +76,7 @@ run(function()
 		Function = function(callback)
 			if callback then
 				local rotate = 0
+				shakeClock = 0
 				AimAssist:Clean(runService.PostSimulation:Connect(function(dt)
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
@@ -136,6 +148,7 @@ run(function()
 				end))
 			else
 				lasttarget = nil
+				shakeClock = 0
 				if entitylib.isAlive then
 					entitylib.character.Humanoid.AutoRotate = true
 				end
