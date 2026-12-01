@@ -1225,16 +1225,25 @@ do
 		local prefetched = type(shared.ElevateV4Features) == 'table' and shared.ElevateV4Features or nil
 		local body
 		local ref = (tostring(commit):gsub('%s+', ''))
-		if prefetched and (prefetched.Ref == ref or shared.ElevateV4Commit == ref) and type(prefetched.Body) == 'string'
-			and type(prefetched.At) == 'number' and (os.clock() - prefetched.At) < 60 then
-			body = prefetched.Body
-		else
-			body = game:HttpGet(shared.ElevateV4Base..ref..'/profiles/features.json', true)
+		local cachedRef = isfile(path..'.ref') and readfile(path..'.ref') or ''
+		local fetched = false
+		if isfile(path) and tostring(cachedRef):gsub('%s+', '') == ref then
+			body = select(2, pcall(readfile, path))
+		end
+		if type(body) ~= 'string' or not body:find('{', 1, true) then
+			if prefetched and (prefetched.Ref == ref or shared.ElevateV4Commit == ref) and type(prefetched.Body) == 'string'
+				and type(prefetched.At) == 'number' and (os.clock() - prefetched.At) < 60 then
+				body = prefetched.Body
+			else
+				body = game:HttpGet(shared.ElevateV4Base..ref..'/profiles/features.json', true)
+			end
+			fetched = true
 		end
 		local decoded = httpService:JSONDecode(body)
 		if type(decoded) == 'table' then
 			data = decoded
 			writefile(path, body)
+			if fetched then pcall(writefile, path..'.ref', ref) end
 		end
 	end)
 	if not data then

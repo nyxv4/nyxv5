@@ -43,6 +43,7 @@ local playersService = cloneref(game:GetService('Players'))
 local starterGui = cloneref(game:GetService('StarterGui'))
 
 local SOURCE_COMMIT = 'main'
+local pendingCommit
 local BEDWARS_UNIVERSE = 2619619496
 local PLACE_ALIAS = {
 	[6872265039] = 6872265039,
@@ -104,25 +105,11 @@ pcall(function()
 		end
 	end
 	if installed == latest then return end
-	for _, folder in {'ElevateV4/games', 'ElevateV4/guis', 'ElevateV4/libraries', 'ElevateV4/assets'} do
-		if isfolder(folder) then
-			if delfolder then
-				pcall(delfolder, folder)
-			elseif listfiles then
-				for _, f in listfiles(folder) do
-					if isfile(f) then pcall(delfile, f) end
-				end
-			end
-			pcall(makefolder, folder)
-		end
-	end
-	ensureParentFolder(commitFile)
-	pcall(writefile, commitFile, latest)
-	shared.ElevateV4Commit = latest
+	pendingCommit = latest
 end)
 
-local function downloadFile(path, func)
-	if not isfile(path) then
+local function downloadFile(path, func, force)
+	if force or not isfile(path) then
 		local suc, res = pcall(function()
 			return game:HttpGet(shared.ElevateV4Base..SOURCE_COMMIT..'/'..select(1, path:gsub('ElevateV4/', '')), true)
 		end)
@@ -182,7 +169,96 @@ local function installedCommit()
 	return 'main'
 end
 
-SOURCE_COMMIT = installedCommit()
+local function syncSourceCommit(latest)
+	local http = game:GetService('HttpService')
+	local commitFile = 'ElevateV4/profiles/commit.txt'
+	local indexPath = 'ElevateV4/profiles/cacheindex.json'
+	local oldIndex = {}
+	pcall(function()
+		local decoded = http:JSONDecode(readfile(indexPath))
+		if type(decoded) == 'table' and type(decoded.files) == 'table' then
+			oldIndex = decoded.files
+		end
+	end)
+	local okTree, treeBody = pcall(function()
+		return game:HttpGet((shared.ElevateV4Api or 'https://api.github.com/repos/nyxv4/nyxv5/')..'git/trees/'..latest..'?recursive=1', true)
+	end)
+	if not okTree or type(treeBody) ~= 'string' then return false end
+	local okJson, tree = pcall(function() return http:JSONDecode(treeBody) end)
+	if not okJson or type(tree) ~= 'table' or type(tree.tree) ~= 'table' or tree.truncated then
+		return false
+	end
+	local wanted = {}
+	for _, entry in tree.tree do
+		local path = entry.path
+		if entry.type == 'blob' and type(path) == 'string' and type(entry.sha) == 'string' then
+			local keep = path == 'main.lua' or path == 'loader.lua' or path == 'init.lua' or path == 'version.txt'
+				or path:sub(1, 6) == 'games/' or path:sub(1, 5) == 'guis/' or path:sub(1, 10) == 'libraries/'
+				or path:sub(1, 7) == 'assets/' or path:sub(1, 7) == 'configs/'
+				or path == 'profiles/features.json' or path == 'profiles/packages.json'
+				or path == 'profiles/version.txt' or path == 'profiles/contents.index.json'
+			if keep then
+				wanted[path] = entry.sha
+			end
+		end
+	end
+	local newIndex = {}
+	local todo = {}
+	for path, sha in wanted do
+		if oldIndex[path] == sha then
+			newIndex[path] = sha
+		else
+			table.insert(todo, path)
+		end
+	end
+	local synced = table.create(#todo)
+	local done, cursor = 0, 0
+	while cursor < #todo do
+		cursor += 1
+		local index = cursor
+		task.spawn(function()
+			local ok = pcall(downloadFile, 'ElevateV4/'..todo[index], nil, true)
+			if ok then synced[index] = true else warn('[NYX V5] sync failed for '..todo[index]) end
+			done += 1
+		end)
+		if cursor % DOWNLOAD_BATCH == 0 then
+			repeat task.wait() until done >= cursor or (cursor - done) < DOWNLOAD_BATCH
+		end
+	end
+	repeat task.wait() until done >= #todo
+	local failed = 0
+	for index, path in todo do
+		if synced[index] then
+			newIndex[path] = wanted[path]
+		else
+			failed += 1
+		end
+	end
+	if delfile then
+		for path in oldIndex do
+			if not wanted[path] then
+				local localPath = 'ElevateV4/'..path
+				if isfile(localPath) then pcall(delfile, localPath) end
+			end
+		end
+	end
+	ensureParentFolder(indexPath)
+	pcall(writefile, indexPath, http:JSONEncode({commit = latest, files = newIndex}))
+	if failed > 0 then return false end
+	ensureParentFolder(commitFile)
+	pcall(writefile, commitFile, latest)
+	shared.ElevateV4Commit = latest
+	return true
+end
+
+if pendingCommit then
+	SOURCE_COMMIT = pendingCommit
+	if not syncSourceCommit(pendingCommit) then
+		SOURCE_COMMIT = installedCommit()
+	end
+else
+	SOURCE_COMMIT = installedCommit()
+end
 
 local function packKey(folder, list)
 	return hashString(folder..'\n'..installedCommit()..'\n'..list)
