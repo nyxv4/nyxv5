@@ -2319,8 +2319,12 @@ run(function()
 							store.attackReachUpdate = tick() + 1
 
 							if (Reach.Enabled or HitBoxes.Enabled) and dist > 0 then
-								validate.raycast = validate.raycast or {}
-								selfField.value += CFrame.lookAt(selfpos, targetpos).LookVector * math.max(dist - 14.399, 0)
+								local weaponMeta = attackTable.weapon and bedwars.ItemMeta and bedwars.ItemMeta[attackTable.weapon.Name]
+								local serverReach = (weaponMeta and weaponMeta.sword and weaponMeta.sword.attackRange or 14.4) - 0.001
+								if dist > serverReach then
+									validate.raycast = validate.raycast or {}
+									selfField.value += CFrame.lookAt(selfpos, targetpos).LookVector * math.max(dist - serverReach, 0)
+								end
 							end
 						end
 
