@@ -48,8 +48,8 @@ run(function()
 	local function shakeSample(dt)
 		if Shake.Value <= 0 then return 0, 0 end
 		shakeClock += dt
-		local s = math.sin(shakeClock * 12.5)
-		return s * Shake.Value * 0.005, s * math.rad(Shake.Value * 0.03)
+		local s = math.sin(shakeClock * 18)
+		return s * Shake.Value * 0.005, s * math.rad(Shake.Value * 0.035)
 	end
 	local function aimError(localcframe, targetPos)
 		local toTarget = targetPos - localcframe.Position
@@ -66,7 +66,7 @@ run(function()
 			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
 			local targetPos = getAim(ent) + flat * ox
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
-			speed = speed * math.clamp(0.55 + aimError(localcframe, targetPos) * 1.2, 0.55, 1.5)
+			speed = speed * math.clamp(0.65 + aimError(localcframe, targetPos) * 1.2, 0.65, 1.5)
 			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, targetPos), speed * fps)
 			return cframe * CFrame.Angles(0, yaw, 0), speed, yaw
 		end,
@@ -208,7 +208,7 @@ run(function()
 		Name = 'Aim speed',
 		Min = 1,
 		Max = 20,
-		Default = 6
+		Default = 8
 	})
 	Smoothness = AimAssist:CreateSlider({
 		Name = 'Smoothness',

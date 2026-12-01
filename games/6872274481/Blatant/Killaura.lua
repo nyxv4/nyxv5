@@ -47,6 +47,8 @@ run(function()
 	local AttackSpeed
 	local HighHitreg
 	local Hitreg
+	local HitregDebug
+	local DebugAt: number = 0
 	local BurstHits
 	local BurstDelay
 	local AngleSlider
@@ -1067,6 +1069,15 @@ run(function()
 	                    end
 	
 	                    UpdateVisuals(Attacked, BoxData)
+
+                    if HitregDebug.Enabled and tick() - DebugAt > 1.5 then
+                        DebugAt = tick()
+                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms",
+                            LocalPlayer:GetNetworkPing() * 1000, TargetLag, SelfLag, ClaimLag,
+                            TransitMin and string.format("%.3f", TransitMin) or "n/a",
+                            ConfirmMin and string.format("%.3f", ConfirmMin) or "n/a",
+                            HitregTiming.Spread, GhostDelay, #HitPending, #GhostPending, FrameTime * 1000))
+                    end
 	
 	                    if Face.Enabled and Attacked[1] then
 	                        local Facing: BasePart = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart or Entity.character.RootPart
@@ -1234,6 +1245,11 @@ run(function()
 	end
 	Hitreg = HighHitreg
 	Hitreg.Value = "Stable" -- Stable = continuous 36; Burst handled elsewhere
+	HitregDebug = Killaura:CreateToggle({
+	    Name = "Hitreg debug",
+	    Default = false,
+	    Tooltip = "Prints measured ping, lag compensation, transit and confirm timings to the console"
+	})
 	MaxTargets = Killaura:CreateSlider({
 	    Name = "Max targets",
 	    Min = 1,
