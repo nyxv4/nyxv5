@@ -641,7 +641,7 @@ run(function()
 	                        setthreadidentity(8)
 	                    end
 	
-	                    local Sword, SwordMeta = nil, nil
+	                    local Sword, SwordMeta, SwordWhy = nil, nil, nil
 	                    table.clear(Attacked)
 	                    FrameCount += 1
 	                    if (tick() - FrameWindow) >= 0.25 then
@@ -675,19 +675,22 @@ run(function()
 	
 	                    if not Blocked then
 	                        Sword = Limit.Enabled and store.hand or store.tools.sword
-	                        if not Sword or not Sword.tool then
+	                        if not Sword or not Sword.tool or (typeof(Sword.tool) == 'Instance' and Sword.tool.Parent == nil) then
 	                            Sword = nil
+	                            SwordWhy = "no sword (empty)"
 	                        elseif Limit.Enabled and (store.hand.toolType ~= "sword" or bedwars.DaoController.chargingMaid) then
 	                            Sword = nil
+	                            SwordWhy = store.hand.toolType ~= "sword" and "no sword (limit)" or "no sword (charging)"
 	                        elseif LegitAura.Enabled and (tick() - bedwars.SwordController.lastSwing) > 0.2 then
 	                            Sword = nil
+	                            SwordWhy = "no sword (swing)"
 	                        else
 	                            SwordMeta = bedwars.ItemMeta[Sword.tool.Name]
 	                        end
 	                    end
 	                    if not Blocked then
 	                        if not Sword then
-	                            DebugWhy = "no sword"
+	                            DebugWhy = SwordWhy or "no sword"
 	                        elseif not RemotesReady then
 	                            DebugWhy = "no remote"
 	                        end
@@ -1121,12 +1124,15 @@ run(function()
 
                     if HitregDebug.Enabled and tick() - DebugAt > 1.5 then
                         DebugAt = tick()
-                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms shots=%d whiffs=%d ready=%s why=%s abort=%d",
+                        local WeaponState = string.format("%s/%s",
+                            store.hand and store.hand.toolType or "-",
+                            store.tools and store.tools.sword and store.tools.sword.itemType or "-")
+                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms shots=%d whiffs=%d ready=%s why=%s abort=%d weapon=%s",
                             LocalPlayer:GetNetworkPing() * 1000, TargetLag, SelfLag, ClaimLag,
                             TransitMin and string.format("%.3f", TransitMin) or "n/a",
                             ConfirmMin and string.format("%.3f", ConfirmMin) or "n/a",
                             HitregTiming.Spread, GhostDelay, #HitPending, #GhostPending, FrameTime * 1000,
-                            DebugShots, DebugWhiffs, RemotesReady and "yes" or "no", DebugWhy, DebugAborts))
+                            DebugShots, DebugWhiffs, RemotesReady and "yes" or "no", DebugWhy, DebugAborts, WeaponState))
                     end
 	
 	                    if Face.Enabled and Attacked[1] then

@@ -2645,6 +2645,28 @@ run(function()
 		table.insert(sides, Vector3.FromNormalId(v) * 3)
 	end
 
+	local function syncInventoryItems()
+		store.tools = {sword = getSword()}
+		for _, v in {'stone', 'wood', 'wool'} do
+			store.tools[v] = getTool(v)
+		end
+
+		local currentHand, toolType = store.inventory.inventory.hand, ''
+		if currentHand then
+			local handData = bedwars.ItemMeta[currentHand.itemType]
+			if handData then
+				toolType = handData.sword and 'sword' or handData.block and 'block' or currentHand.itemType:find('bow') and 'bow'
+			end
+		end
+
+		store.hand = {
+			tool = currentHand and currentHand.tool,
+			itemType = currentHand and currentHand.itemType,
+			amount = currentHand and currentHand.amount or 0,
+			toolType = toolType
+		}
+	end
+
 	local function updateStore(new, old)
 		if new.Bedwars ~= old.Bedwars then
 			local state = type(new.Bedwars) == 'table' and new.Bedwars or {}
@@ -2686,34 +2708,15 @@ run(function()
 
 			if newinv.inventory.items ~= oldinv.inventory.items then
 				vapeEvents.InventoryAmountChanged:Fire()
-				
-				store.tools = {sword = getSword()}
-				for _, v in {'stone', 'wood', 'wool'} do
-					store.tools[v] = getTool(v)
-				end
 			end
 
-			if newinv.inventory.hand ~= oldinv.inventory.hand then
-				local currentHand, toolType = newinv.inventory.hand, ''
-				if currentHand then
-					local handData = bedwars.ItemMeta[currentHand.itemType]
-					if handData then
-						toolType = handData.sword and 'sword' or handData.block and 'block' or currentHand.itemType:find('bow') and 'bow'
-					end
-				end
-
-				store.hand = {
-					tool = currentHand and currentHand.tool,
-					itemType = currentHand and currentHand.itemType,
-					amount = currentHand and currentHand.amount or 0,
-					toolType = toolType
-				}
-			end
+			syncInventoryItems()
 		end
 	end
 
 	local storeChanged = bedwars.Store.changed:connect(updateStore)
 	updateStore(bedwars.Store:getState(), {})
+	vape:Clean(entitylib.Events.LocalAdded:Connect(syncInventoryItems))
 	if type(vape.RefreshGameInfo) == 'function' then vape:RefreshGameInfo() end
 
 	for _, event in {'MatchEndEvent', 'EntityDeathEvent', 'BedwarsBedBreak', 'BalloonPopped', 'AngelProgress', 'GrapplingHookFunctions'} do
