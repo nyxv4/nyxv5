@@ -21,11 +21,13 @@ run(function()
 	
 	local function getAim(ent)
 		if AimPart.Value == 'Closest' then
-			if not cache[ent.Character] then
-				cache[ent.Character] = ent.Character:GetChildren()
+			local cached = cache[ent.Character]
+			if not cached or tick() - cached.t > 0.5 then
+				cached = {parts = ent.Character:GetChildren(), t = tick()}
+				cache[ent.Character] = cached
 			end
 			local localPosition, magnitude, part = inputService.TouchEnabled and gameCamera.ViewportSize / 2 or inputService:GetMouseLocation(), 9e9, nil
-			for _, v in cache[ent.Character] do
+			for _, v in cached.parts do
 				if v and v.Parent and v:IsA('BasePart') then
 					local position, vis = gameCamera:WorldToViewportPoint(v.Position)
 					if vis then
@@ -61,24 +63,23 @@ run(function()
 	local aimfuncs = {
 		Simple = function(localcframe, ent, fps)
 			local ox, yaw = shakeSample(fps)
-			local right = localcframe.RightVector
-			local flat = Vector3.new(right.X, 0, right.Z)
-			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
-			local targetPos = getAim(ent) + flat * ox
+			local bodyPos = getAim(ent)
+			local dist = math.max((bodyPos - localcframe.Position).Magnitude, 0.5)
+			yaw += math.atan(ox / dist)
 			local speed = (AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) / Smoothness.Value
-			speed = speed * math.clamp(0.65 + aimError(localcframe, targetPos) * 1.2, 0.65, 1.5)
-			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, targetPos), speed * fps)
+			speed = speed * math.clamp(0.65 + aimError(localcframe, bodyPos) * 1.2, 0.65, 1.5)
+			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, bodyPos), speed * fps)
 			return cframe * CFrame.Angles(0, yaw, 0), speed, yaw
 		end,
 		Adaptive = function(localcframe, ent, fps)
 			local ox, yaw = shakeSample(fps)
-			local right = localcframe.RightVector
-			local flat = Vector3.new(right.X, 0, right.Z)
-			flat = flat.Magnitude > 0.001 and flat.Unit or Vector3.xAxis
+			local bodyPos = getAim(ent)
+			local dist = math.max((bodyPos - localcframe.Position).Magnitude, 0.5)
+			yaw += math.atan(ox / dist)
 			local t = math.min(tick() - started, 1)
 			local prog = t < 0.5 and 4 * t * t * t or 1 - math.pow(-2 * t + 2, 3) / 2
 			local speed = ((AimSpeed.Value * 0.1 * prog) + (1 - prog) + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 5)) / Smoothness.Value
-			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, getAim(ent) + flat * ox), speed * fps)
+			local cframe = localcframe:Lerp(CFrame.lookAt(localcframe.p, bodyPos), speed * fps)
 			return cframe * CFrame.Angles(0, yaw, 0), speed, yaw
 		end
 	}

@@ -154,7 +154,8 @@ run(function()
 	local AttackRemote = {FireServer = function() end}
 	local SwordSwingMiss = {FireServer = function() end}
 	local RemotesReady = false
-	local DebugShots, DebugWhiffs = 0, 0
+	local DebugShots, DebugWhiffs, DebugAborts = 0, 0, 0
+	local DebugWhy = "boot"
 	local ProjectileRemote = bedwars.Handler:Get("ProjectileFire")
 	local FastHitPending, LastShot = nil, 0
 	local ArrivalFloor: number = SwordTiming.ArrivalFloor
@@ -648,19 +649,29 @@ run(function()
 	                        FrameCount, FrameWindow = 0, tick()
 	                    end
 	
+	                    local BlockWhy = "ok"
 	                    local Blocked: boolean = Mouse.Enabled and not UserInputService:IsMouseButtonPressed(0)
+	                    if Blocked then
+	                        BlockWhy = "mouse"
+	                    end
 	                    if not Blocked and AFKCheck.Enabled and isAfk() then
 	                        Blocked = true
+	                        BlockWhy = "afk"
 	                    end
 	                    if not Blocked and GUI.Enabled and bedwars.AppController:isLayerOpen(bedwars.UILayers.MAIN) then
 	                        Blocked = true
+	                        BlockWhy = "gui"
 	                    end
 	                    if not Blocked and Attackable.Enabled then
 	                        Blocked = not Entity.isAlive
 	                            or (LocalPlayer.Character:GetAttribute("StunnedUntilTime") or 0) > workspace:GetServerTimeNow()
 	                            or LocalPlayer.Character:FindFirstChild("elk") ~= nil
 	                            or bedwars.StatusEffectUtil:isActive(LocalPlayer.Character, "frozen")
+	                        if Blocked then
+	                            BlockWhy = "incapacitated"
+	                        end
 	                    end
+	                    DebugWhy = BlockWhy
 	
 	                    if not Blocked then
 	                        Sword = Limit.Enabled and store.hand or store.tools.sword
@@ -672,6 +683,13 @@ run(function()
 	                            Sword = nil
 	                        else
 	                            SwordMeta = bedwars.ItemMeta[Sword.tool.Name]
+	                        end
+	                    end
+	                    if not Blocked then
+	                        if not Sword then
+	                            DebugWhy = "no sword"
+	                        elseif not RemotesReady then
+	                            DebugWhy = "no remote"
 	                        end
 	                    end
 	
@@ -698,6 +716,9 @@ run(function()
 	                                Sort = sortmethods[Sort.Value]
 	                            })
 	                            ScanClock = os.clock()
+	                        end
+	                        if #Entities == 0 then
+	                            DebugWhy = "no targets"
 	                        end
 	
 	                        if #Entities > 0 then
@@ -769,6 +790,12 @@ run(function()
 	                                    break
 	                                end
 	                                table.insert(Attacked, Target)
+	                            end
+	
+	                            if #Attacked == 0 then
+	                                DebugWhy = "out of range/fov"
+	                            else
+	                                DebugWhy = "active"
 	                            end
 	
 	                            for _, Target: any in Attacked do
@@ -872,10 +899,12 @@ run(function()
 	                                if tick() >= Deadline then
 	                                    local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
 	                                    if not Entity.isAlive or CurrentRoot ~= Root or not IsCombatTarget(v) then
+	                                        DebugAborts += 1
 	                                        continue
 	                                    end
 	                                    local ActualRoot: BasePart? = v.Character.PrimaryPart
 	                                    if not ActualRoot then
+	                                        DebugAborts += 1
 	                                        continue
 	                                    end
 	                                    SendPosition = store.rootpart and store.rootpart.Position or CurrentRoot.Position
@@ -884,6 +913,7 @@ run(function()
 	                                    local TargetPosition, ServerDistance = GetTargetState(ActualRoot.Position, v.RootPart.AssemblyLinearVelocity)
 	                                    local Flat: Vector3 = Delta * FlatScale
 	                                    if ServerDistance > RangeLimit or Flat.Magnitude > 0.001 and math.acos(math.clamp((CurrentRoot.CFrame.LookVector * FlatScale):Dot(Flat.Unit), -1, 1)) > (math.rad(AngleSlider.Value) / 2) then
+	                                        DebugAborts += 1
 	                                        continue
 	                                    end
 	                                    local Airborne: boolean = (v.Humanoid and v.Humanoid.FloorMaterial == Enum.Material.Air) or math.abs(v.RootPart.AssemblyLinearVelocity.Y) > 0.01
@@ -1091,12 +1121,12 @@ run(function()
 
                     if HitregDebug.Enabled and tick() - DebugAt > 1.5 then
                         DebugAt = tick()
-                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms shots=%d whiffs=%d ready=%s",
+                        print(string.format("[NYX hitreg] ping=%.0fms lag=%.2f/%.2f/%.2f transit=%s confirm=%s spread=%.3f ghost=%.3f pend=%d/%d frame=%.1fms shots=%d whiffs=%d ready=%s why=%s abort=%d",
                             LocalPlayer:GetNetworkPing() * 1000, TargetLag, SelfLag, ClaimLag,
                             TransitMin and string.format("%.3f", TransitMin) or "n/a",
                             ConfirmMin and string.format("%.3f", ConfirmMin) or "n/a",
                             HitregTiming.Spread, GhostDelay, #HitPending, #GhostPending, FrameTime * 1000,
-                            DebugShots, DebugWhiffs, RemotesReady and "yes" or "no"))
+                            DebugShots, DebugWhiffs, RemotesReady and "yes" or "no", DebugWhy, DebugAborts))
                     end
 	
 	                    if Face.Enabled and Attacked[1] then
