@@ -16,6 +16,7 @@ run(function()
 	local ClickAim
 	local Mouse
 	local Limit
+	local Debug
 	
 	local cache = setmetatable({}, {__mode = 'k'})
 	
@@ -47,6 +48,7 @@ run(function()
 	end
 	
 	local started, lasttarget, nextsearch, shakeClock, lastShakeYaw = 0, nil, 0, 0, 0
+	local DebugAt = 0
 	local function shakeSample(dt)
 		if Shake.Value <= 0 then return 0, 0 end
 		shakeClock += dt
@@ -94,15 +96,15 @@ run(function()
 				local bindName = 'NYXAimAssist'..httpService:GenerateGUID(false)
 				local function update(dt)
 					dt = dt or 1 / 60
+					local blocked, ent
 					if entitylib.isAlive then
 						entitylib.character.Humanoid.AutoRotate = tick() > rotate
 	
-						local blocked = Mouse.Enabled and not inputService:IsMouseButtonPressed(0) and (tick() - bedwars.SwordController.lastSwing) > 0.15
+						blocked = Mouse.Enabled and not inputService:IsMouseButtonPressed(0) and (tick() - bedwars.SwordController.lastSwing) > 0.15
 						blocked = blocked or (ClickAim.Enabled and (tick() - bedwars.SwordController.lastSwing) > 0.3)
 						blocked = blocked or (BlockBreak.Enabled and (tick() - store.lastHit) < 0.3)
 						blocked = blocked or (Limit.Enabled and store.hand.toolType ~= 'sword')
 	
-						local ent
 						if not blocked then
 							if entitylib.isAlive and lasttarget and lasttarget.Character and lasttarget.Character.Parent and lasttarget.RootPart and lasttarget.RootPart.Parent and lasttarget.Targetable and entitylib.isVulnerable(lasttarget) and (entitylib.character.RootPart.Position - lasttarget.RootPart.Position).Magnitude <= Distance.Value and not (Targets.Walls.Enabled and entitylib.Wallcheck(entitylib.character.RootPart.Position, lasttarget.RootPart.Position, Targets.Walls.Enabled, lasttarget)) and tick() < nextsearch then
 								ent = lasttarget
@@ -163,6 +165,22 @@ run(function()
 						end
 					else
 						lasttarget = nil
+					end
+
+					if Debug.Enabled and tick() - DebugAt > 1.5 then
+						DebugAt = tick()
+						local fp = entitylib.isAlive and entitylib.character.Head.LocalTransparencyModifier == 1
+						local branch = not entitylib.isAlive and 'dead'
+							or blocked and 'blocked'
+							or not ent and 'no target'
+							or AimMode.Value == 'Mouse' and 'mouse'
+							or (AimMode.Value == 'First person' or (AimMode.Value == 'Dynamic' and fp)) and (fp and 'camera' or 'camera(skip:third person)')
+							or 'root'
+						print(string.format('[NYX aim] branch=%s mode=%s ent=%s dist=%s aim=%.1f/%.1f shake=%.0f',
+							branch, Mode.Value,
+							ent and (ent.Player and ent.Player.Name or 'npc') or '-',
+							ent and tostring(math.floor((ent.RootPart.Position - entitylib.character.RootPart.Position).Magnitude)) or '-',
+							AimSpeed.Value, Smoothness.Value, Shake.Value))
 					end
 				end
 				runService:BindToRenderStep(bindName, Enum.RenderPriority.Last.Value, update)
@@ -261,5 +279,10 @@ run(function()
 		Name = 'Target area',
 		List = {'Center', 'Closest'},
 		Default = 'Center'
+	})
+	Debug = AimAssist:CreateToggle({
+		Name = 'Debug',
+		Darker = true,
+		Tooltip = 'Prints aim pipeline state to the console'
 	})
 end)
