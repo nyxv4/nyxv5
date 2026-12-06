@@ -5442,7 +5442,9 @@ function mainapi:Load(skipgui, profile)
 				object.ListEnabled = v.ListEnabled or {}
 				object:ChangeValue()
 			end
-			object.Object.Position = UDim2.fromOffset(v.Position.X, v.Position.Y)
+			if v.Position then
+				object.Object.Position = UDim2.fromOffset(v.Position.X, v.Position.Y)
+			end
 		end
 
 		for i, v in savedata.Modules do
@@ -5457,8 +5459,13 @@ function mainapi:Load(skipgui, profile)
 				end
 				object:Toggle(true)
 			end
-			object:SetBind(v.Bind)
-			object.Object.Bind.Visible = #v.Bind > 0
+			if type(v.Bind) == 'table' then
+				object:SetBind(v.Bind)
+				local bindObj = object.Object and object.Object.Bind
+				if bindObj then
+					bindObj.Visible = #v.Bind > 0
+				end
+			end
 		end
 
 		for i, v in savedata.Legit do
@@ -5609,21 +5616,31 @@ function mainapi:SaveOptions(object, savedoptions)
 end
 
 function mainapi:Uninject()
-	mainapi:Save()
+	-- A failed save or a misbehaving module must not abort cleanup:
+	-- everything below still needs to run to release connections/GUI.
+	pcall(function()
+		mainapi:Save()
+	end)
 	mainapi.Loaded = nil
 	for _, v in self.Modules do
 		if v.Enabled then
-			v:Toggle()
+			pcall(function()
+				v:Toggle()
+			end)
 		end
 	end
 	for _, v in self.Legit.Modules do
 		if v.Enabled then
-			v:Toggle()
+			pcall(function()
+				v:Toggle()
+			end)
 		end
 	end
 	for _, v in self.Categories do
 		if v.Type == 'Overlay' and v.Button.Enabled then
-			v.Button:Toggle()
+			pcall(function()
+				v.Button:Toggle()
+			end)
 		end
 	end
 	for _, v in mainapi.Connections do

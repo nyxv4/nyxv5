@@ -171,9 +171,14 @@ if isactor and not Drawing then
 		new = function(objtype)
 			local newid = httpService:GenerateGUID(true):sub(1, 6)
 			commchannel:Fire(false, 'new', objtype, newid)
-			repeat task.wait() until queued[newid]
+			-- Bound the wait: a dead actor channel must not hang the caller.
+			local deadline = os.clock() + 5
+			repeat task.wait() until queued[newid] or os.clock() > deadline
 			local obj = queued[newid]
 			queued[newid] = nil
+			if not obj then
+				error('drawing actor did not respond', 0)
+			end
 			return obj
 		end,
 		kill = function()

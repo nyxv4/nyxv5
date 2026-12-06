@@ -41,13 +41,24 @@ for _, folder in {'newvape', 'newvape/games', 'newvape/profiles', 'newvape/asset
 end
 
 if not shared.VapeDeveloper then
-	local _, subbed = pcall(function()
+	local suc, subbed = pcall(function()
 		return game:HttpGet('https://github.com/nyxv4/nyxv5')
 	end)
-	local commit = subbed:find('currentOid')
-	commit = commit and subbed:sub(commit + 13, commit + 52) or nil
-	commit = commit and #commit == 40 and commit or 'main'
-	if commit == 'main' or (isfile('newvape/profiles/commit.txt') and readfile('newvape/profiles/commit.txt') or '') ~= commit then
+	local commit
+	if suc and type(subbed) == 'string' then
+		local pos = subbed:find('currentOid')
+		local candidate = pos and subbed:sub(pos + 13, pos + 52) or nil
+		if candidate and #candidate == 40 then
+			commit = candidate
+		end
+	end
+	-- On fetch failure reuse the last known good commit instead of 'main',
+	-- so a transient error doesn't wipe the cache and force re-downloads.
+	local stored = (isfile('newvape/profiles/commit.txt') and readfile('newvape/profiles/commit.txt')) or ''
+	if not commit then
+		commit = stored ~= '' and stored or 'main'
+	end
+	if stored ~= commit then
 		wipeFolder('newvape')
 		wipeFolder('newvape/games')
 		wipeFolder('newvape/guis')

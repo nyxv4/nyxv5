@@ -6326,7 +6326,8 @@ run(function()
 	
 	local function playerAdded(plr)
 		if not vape.Loaded then
-			repeat task.wait() until vape.Loaded
+			repeat task.wait() until vape.Loaded or vape.Loaded == nil
+			if vape.Loaded == nil then return end
 		end
 	
 		local user = table.find(Users.ListEnabled, tostring(plr.UserId))

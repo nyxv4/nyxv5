@@ -227,7 +227,6 @@ function module.SolveTrajectory(origin, projectileSpeed, gravity, targetPos, tar
 				table.insert(posRoots, v)
 			end
 		end
-		posRoots[1] = posRoots[1]
 		if posRoots[1] then
 			local t = posRoots[1]
 			local d = (h + p*t)/t

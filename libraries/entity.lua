@@ -237,7 +237,10 @@ entitylib.addEntity = function(char, plr, teamfunc)
 	if not char then return end
 	entitylib.EntityThreads[char] = task.spawn(function()
 		local hum = waitForChildOfType(char, 'Humanoid', 10)
-		local humrootpart = hum and waitForChildOfType(hum, 'RootPart', workspace.StreamingEnabled and 9e9 or 10, true)
+		-- HumanoidRootPart is a child of the character, not a Humanoid
+		-- property — indexing hum.RootPart errors and killed this thread,
+		-- leaving entities permanently unregistered.
+		local humrootpart = hum and char:WaitForChild('HumanoidRootPart', workspace.StreamingEnabled and 9e9 or 10)
 		local head = char:WaitForChild('Head', 10) or humrootpart
 
 		if hum and humrootpart then
@@ -335,6 +338,10 @@ entitylib.refreshEntity = function(char, plr)
 end
 
 entitylib.addPlayer = function(plr)
+	-- Re-entrancy guard: PlayerAdded plus the initial sweep can both fire
+	-- for the same player; without this, connections are overwritten and
+	-- leak while handlers run twice per respawn.
+	if entitylib.PlayerConnections[plr] then return end
 	if plr.Character then
 		entitylib.refreshEntity(plr.Character, plr)
 	end
@@ -368,6 +375,13 @@ entitylib.removePlayer = function(plr)
 		end
 		table.clear(entitylib.PlayerConnections[plr])
 		entitylib.PlayerConnections[plr] = nil
+	end
+	-- Cancel a pending addEntity thread for this player's character;
+	-- EntityThreads is keyed by character, not player.
+	local char = plr.Character
+	if char and entitylib.EntityThreads[char] then
+		task.cancel(entitylib.EntityThreads[char])
+		entitylib.EntityThreads[char] = nil
 	end
 	entitylib.removeEntity(plr)
 end

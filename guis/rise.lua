@@ -2354,7 +2354,9 @@ function mainapi:Load(skipgui, profile)
 				end
 				object:Toggle(true)
 			end
-			object:SetBind(v.Bind)
+			if type(v.Bind) == 'table' then
+				object:SetBind(v.Bind)
+			end
 		end
 
 		for i, v in savedata.Legit do
