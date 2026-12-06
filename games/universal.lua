@@ -225,6 +225,7 @@ end
 local hash = loadstring(downloadFile('newvape/libraries/hash.lua'), 'hash')()
 local prediction = loadstring(downloadFile('newvape/libraries/prediction.lua'), 'prediction')()
 entitylib = loadstring(downloadFile('newvape/libraries/entity.lua'), 'entitylibrary')()
+local killauralib = loadstring(downloadFile('newvape/libraries/killaura.lua'), 'killaura')()
 local whitelist = {
 	alreadychecked = {},
 	customtags = {},
@@ -2359,6 +2360,9 @@ run(function()
 	local Max
 	local Mouse
 	local Lunge
+	local Priority
+	local EnableLatencyComp
+	local CalibrationMode
 	local BoxSwingColor
 	local BoxAttackColor
 	local ParticleTexture
@@ -2368,7 +2372,10 @@ run(function()
 	local Face
 	local Overlay = OverlapParams.new()
 	Overlay.FilterType = Enum.RaycastFilterType.Include
-	local Particles, Boxes, AttackDelay = {}, {}, tick()
+	local Particles, Boxes = {}, {}
+	local kaSched = killauralib.newScheduler()
+	local kaAttackSeq = 0
+	local kaCalFile = killauralib.Config.CalibrationFile
 	
 	local function getAttackData()
 		if Mouse.Enabled then
@@ -2383,51 +2390,145 @@ run(function()
 		Name = 'Killaura',
 		Function = function(callback)
 			if callback then
+				kaSched = killauralib.newScheduler()
+				local now = os.clock()
+				killauralib.schedulerPrime(kaSched, now, 1 / CPS.GetRandomValue())
+				local primaryTarget = nil
+				local calHeaderWritten = isfile(kaCalFile)
 				repeat
+					local now = os.clock()
 					local interest, tool = getAttackData()
 					local attacked = {}
 					if interest then
 						local plrs = entitylib.AllPosition({
-							Range = SwingRange.Value,
+							Range = SwingRange.Value + killauralib.Config.BroadphasePadding,
 							Wallcheck = Targets.Walls.Enabled or nil,
 							Part = 'RootPart',
 							Players = Targets.Players.Enabled,
 							NPCs = Targets.NPCs.Enabled,
 							Limit = Max.Value
 						})
-	
+
 						if #plrs > 0 then
 							local selfpos = entitylib.character.RootPart.Position
 							local localfacing = entitylib.character.RootPart.CFrame.LookVector * Vector3.new(1, 0, 1)
-	
+							local selfsx, selfsy, selfsz = selfpos.X, selfpos.Y, selfpos.Z
+							local fx, fy, fz = localfacing.X, localfacing.Y, localfacing.Z
+							local candidates = {}
+							local effectiveAttackRange = AttackRange.Value
+							if killauralib.Config.ServerAcceptedReach then
+								effectiveAttackRange = math.min(effectiveAttackRange, killauralib.Config.ServerAcceptedReach)
+							end
+
 							for _, v in plrs do
-								local delta = (v.RootPart.Position - selfpos)
+								if not entitylib.isVulnerable(v) then continue end
+								if not v.RootPart or not v.RootPart.Parent then continue end
+								local rp = v.RootPart
+								local rpx, rpy, rpz = rp.Position.X, rp.Position.Y, rp.Position.Z
+								local vx, vy, vz = 0, 0, 0
+								if rp.AssemblyLinearVelocity then
+									vx, vy, vz = rp.AssemblyLinearVelocity.X, rp.AssemblyLinearVelocity.Y, rp.AssemblyLinearVelocity.Z
+								end
+								local ping = 0
+								if EnableLatencyComp.Enabled then
+									local ok, p = pcall(function() return lplr:GetNetworkPing() end)
+									ping = ok and p or killauralib.Config.LatencyFallback
+								end
+								local lead = killauralib.leadTime(ping, killauralib.Config.PredictionInterpDelay)
+								local predOffset = killauralib.newVec()
+								local predMag = killauralib.predictOffsetInto(predOffset, vx, vy, vz, lead, killauralib.Config.MaxPredictStuds)
+								local ox, oy, oz = selfsx - predOffset.x, selfsy - predOffset.y, selfsz - predOffset.z
+								local minDistSq = math.huge
+								local char = v.Character
+								if char then
+									for _, part in char:GetDescendants() do
+										if part:IsA('BasePart') then
+											local cf = part.CFrame
+											local px, py, pz = cf.Position.X, cf.Position.Y, cf.Position.Z
+											local rx, ry, rz = cf.RightVector.X, cf.RightVector.Y, cf.RightVector.Z
+											local ux, uy, uz = cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z
+											local lx, ly, lz = cf.LookVector.X, cf.LookVector.Y, cf.LookVector.Z
+											local sx, sy, sz = part.Size.X, part.Size.Y, part.Size.Z
+											local box = {}
+											killauralib.setBox(box, px, py, pz, rx, ry, rz, ux, uy, uz, lx, ly, lz, sx, sy, sz)
+											local dsq = killauralib.closestPointDistanceSq(ox, oy, oz, box)
+											if dsq < minDistSq then minDistSq = dsq end
+										end
+									end
+								end
+								if minDistSq == math.huge then continue end
+								local dist = math.sqrt(minDistSq)
+								local delta = (rp.Position - selfpos)
 								local angle = math.acos(localfacing:Dot((delta * Vector3.new(1, 0, 1)).Unit))
 								if angle > (math.rad(AngleSlider.Value) / 2) then continue end
-	
-								table.insert(attacked, {
-									Entity = v,
-									Check = delta.Magnitude > AttackRange.Value and BoxSwingColor or BoxAttackColor
+								table.insert(candidates, {
+									entity = v,
+									distance = dist,
+									health = v.Health,
+									angle = math.deg(angle),
+									predOffset = predMag,
+									speed = math.sqrt(vx*vx + vy*vy + vz*vz),
+									ping = ping,
+									hp = v.Health
 								})
-								targetinfo.Targets[v] = tick() + 1
-	
-								if AttackDelay < tick() then
-									AttackDelay = tick() + (1 / CPS.GetRandomValue())
-									tool:Activate()
+							end
+
+							if #candidates > 0 then
+								killauralib.rankCandidates(candidates, Priority.Value)
+								primaryTarget = killauralib.selectPrimary(candidates, primaryTarget, killauralib.Config.HysteresisMargin)
+								local due = killauralib.schedulerDue(kaSched, now)
+								for _, cand in ipairs(candidates) do
+									local inSwing = cand.distance <= SwingRange.Value
+									local inAttack = cand.distance <= effectiveAttackRange
+									if inSwing then
+										table.insert(attacked, {
+											Entity = cand.entity,
+											Check = cand.distance > effectiveAttackRange and BoxSwingColor or BoxAttackColor
+										})
+										targetinfo.Targets[cand.entity] = tick() + 1
+									end
+									if due and inAttack then
+										for _, part in cand.entity.Character:GetDescendants() do
+											if part:IsA('BasePart') then
+												firetouchinterest(interest.Parent, part, 1)
+												firetouchinterest(interest.Parent, part, 0)
+											end
+										end
+									end
 								end
-	
-								if Lunge.Enabled and tool.GripUp.X == 0 then break end
-								if delta.Magnitude > AttackRange.Value then continue end
-	
-								Overlay.FilterDescendantsInstances = {v.Character}
-								for _, part in workspace:GetPartBoundsInBox(v.RootPart.CFrame, Vector3.new(4, 4, 4), Overlay) do
-									firetouchinterest(interest.Parent, part, 1)
-									firetouchinterest(interest.Parent, part, 0)
+								if due then
+									tool:Activate()
+									kaAttackSeq = killauralib.schedulerFire(kaSched, now, 1 / CPS.GetRandomValue())
+									if Lunge.Enabled and tool.GripUp.X == 0 then break end
+								end
+								if CalibrationMode.Enabled and due then
+									for _, cand in ipairs(candidates) do
+										if cand.distance <= effectiveAttackRange then
+											local row = {
+												time = now,
+												seq = kaAttackSeq,
+												userId = cand.entity.Player and cand.entity.Player.UserId or cand.entity.NPC and 0,
+												name = cand.entity.Player and cand.entity.Player.Name or 'NPC',
+												dist = cand.distance,
+												predOffset = cand.predOffset,
+												speed = cand.speed,
+												ping = cand.ping,
+												hp = cand.hp
+											}
+											local line = killauralib.formatCalibrationRow(row)
+											if appendfile then
+												pcall(appendfile, kaCalFile, line)
+											elseif writefile then
+												local cur = readfile(kaCalFile) or ''
+												writefile(kaCalFile, cur .. line)
+											end
+										end
+									end
 								end
 							end
 						end
 					end
-	
+
 					for i, v in Boxes do
 						v.Adornee = attacked[i] and attacked[i].Entity.RootPart or nil
 						if v.Adornee then
@@ -2435,20 +2536,22 @@ run(function()
 							v.Transparency = 1 - attacked[i].Check.Opacity
 						end
 					end
-	
+
 					for i, v in Particles do
 						v.Position = attacked[i] and attacked[i].Entity.RootPart.Position or Vector3.new(9e9, 9e9, 9e9)
 						v.Parent = attacked[i] and gameCamera or nil
 					end
-	
-					if Face.Enabled and attacked[1] then
-						local vec = attacked[1].Entity.RootPart.Position * Vector3.new(1, 0, 1)
+
+					if Face.Enabled and primaryTarget then
+						local vec = primaryTarget.entity.RootPart.Position * Vector3.new(1, 0, 1)
 						entitylib.character.RootPart.CFrame = CFrame.lookAt(entitylib.character.RootPart.Position, Vector3.new(vec.X, entitylib.character.RootPart.Position.Y + 0.01, vec.Z))
 					end
-	
+
 					task.wait()
 				until not Killaura.Enabled
 			else
+				killauralib.schedulerReset(kaSched)
+				primaryTarget = nil
 				for _, v in Boxes do
 					v.Adornee = nil
 				end
@@ -2499,6 +2602,31 @@ run(function()
 	})
 	Mouse = Killaura:CreateToggle({Name = 'Require mouse down'})
 	Lunge = Killaura:CreateToggle({Name = 'Sword lunge only'})
+	Priority = Killaura:CreateDropdown({
+		Name = 'Target priority',
+		List = {'Distance', 'Health', 'Angle'},
+		Function = function(val)
+			killauralib.Config.Priority = val
+		end
+	})
+	EnableLatencyComp = Killaura:CreateToggle({
+		Name = 'Latency compensation',
+		Default = true,
+		Function = function(enabled)
+			-- Always on for improved hit registration; toggled for testing.
+		end
+	})
+	CalibrationMode = Killaura:CreateToggle({
+		Name = 'Calibration logging',
+		Function = function(enabled)
+			killauralib.Config.CalibrationEnabled = enabled
+			if enabled then
+				if not isfile(kaCalFile) then
+					writefile(kaCalFile, killauralib.CalibrationHeader)
+				end
+			end
+		end
+	})
 	Killaura:CreateToggle({
 		Name = 'Show target',
 		Function = function(callback)
