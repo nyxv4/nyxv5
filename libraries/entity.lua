@@ -52,55 +52,6 @@ local function getMousePosition()
 	return inputService.GetMouseLocation(inputService)
 end
 
-local function sortDistance(a, b)
-	return a.Magnitude < b.Magnitude
-end
-
-entitylib.Priorities = {
-	Players = function(v)
-		return v.Entity.Player and 0 or 1
-	end,
-	NPCs = function(v)
-		return v.Entity.Player and 1 or 0
-	end,
-	Closest = function(v)
-		return v.Magnitude
-	end,
-	Farthest = function(v)
-		return -v.Magnitude
-	end,
-	['Lowest health'] = function(v)
-		return v.Entity.Health
-	end,
-	['Highest health'] = function(v)
-		return -v.Entity.Health
-	end,
-	Crosshair = function(v)
-		local pos, vis = gameCamera:WorldToViewportPoint(v.Entity.RootPart.Position)
-		return vis and (Vector2.new(pos.X, pos.Y) - (gameCamera.ViewportSize / 2)).Magnitude or math.huge
-	end
-}
-
-local rankedSort, rankedRank
-local function rankedCompare(a, b)
-	local ranka, rankb = rankedRank(a), rankedRank(b)
-	if ranka ~= rankb then
-		return ranka < rankb
-	end
-	return rankedSort(a, b)
-end
-
-entitylib.getSort = function(entitysettings)
-	local sort = entitysettings.Sort or sortDistance
-	local rank = entitylib.Priorities[entitysettings.Priority]
-	if not rank then
-		return sort
-	end
-
-	rankedSort, rankedRank = sort, rank
-	return rankedCompare
-end
-
 local function loopClean(tbl)
 	for i, v in tbl do
 		if type(v) == 'table' then
@@ -149,69 +100,28 @@ entitylib.getEntityColor = function(ent)
 	return ent and tostring(ent.TeamColor) ~= 'White' and ent.TeamColor.Color or nil
 end
 
-local wallIgnore = {gameCamera}
-local wallIgnoreExtra = {gameCamera}
-local wallIgnoreVersion = -1
-local rosterVersion = 0
-
-local function fillWallIgnore(list, extra)
-	local size = 0
-	if gameCamera then
-		size += 1
-		list[size] = gameCamera
-	end
-	local character = lplr.Character
-	if character then
-		size += 1
-		list[size] = character
-	end
-	for _, v in entitylib.List do
-		if v.Targetable and v.Character then
-			size += 1
-			list[size] = v.Character
-		end
-	end
-	if extra then
-		for _, v in extra do
-			if v then
-				size += 1
-				list[size] = v
-			end
-		end
-	end
-	for index = size + 1, #list do
-		list[index] = nil
-	end
-	return list
-end
-
 entitylib.IgnoreObject = RaycastParams.new()
 entitylib.IgnoreObject.RespectCanCollide = true
 entitylib.Wallcheck = function(origin, position, ignoreobject)
 	if typeof(ignoreobject) ~= 'Instance' then
-		local extra = typeof(ignoreobject) == 'table' and ignoreobject or nil
-		if extra then
-			entitylib.IgnoreObject.FilterDescendantsInstances = fillWallIgnore(wallIgnoreExtra, extra)
-		elseif rosterVersion ~= wallIgnoreVersion then
-			entitylib.IgnoreObject.FilterDescendantsInstances = fillWallIgnore(wallIgnore, nil)
-			wallIgnoreVersion = rosterVersion
+		local ignorelist = {gameCamera, lplr.Character}
+		for _, v in entitylib.List do
+			if v.Targetable then
+				table.insert(ignorelist, v.Character)
+			end
 		end
+
+		if typeof(ignoreobject) == 'table' then
+			for _, v in ignoreobject do
+				table.insert(ignorelist, v)
+			end
+		end
+
 		ignoreobject = entitylib.IgnoreObject
+		ignoreobject.FilterDescendantsInstances = ignorelist
 	end
 	return workspace.Raycast(workspace, origin, (position - origin), ignoreobject)
 end
-entitylib.Events.EntityAdded:Connect(function()
-	rosterVersion += 1
-end)
-entitylib.Events.EntityRemoved:Connect(function()
-	rosterVersion += 1
-end)
-entitylib.Events.LocalAdded:Connect(function()
-	rosterVersion += 1
-end)
-entitylib.Events.LocalRemoved:Connect(function()
-	rosterVersion += 1
-end)
 
 entitylib.EntityMouse = function(entitysettings)
 	if entitylib.isAlive then
@@ -224,7 +134,6 @@ entitylib.EntityMouse = function(entitysettings)
 			if not vis then continue end
 			local mag = (mouseLocation - Vector2.new(position.x, position.y)).Magnitude
 			if mag > entitysettings.Range then continue end
-			if entitysettings.MaxDistance and entitysettings.Origin and (v[entitysettings.Part].Position - entitysettings.Origin).Magnitude > entitysettings.MaxDistance then continue end
 			if entitylib.isVulnerable(v) then
 				table.insert(sortingTable, {
 					Entity = v,
@@ -233,9 +142,9 @@ entitylib.EntityMouse = function(entitysettings)
 			end
 		end
 
-		if #sortingTable > 1 then
-			table.sort(sortingTable, entitylib.getSort(entitysettings))
-		end
+		table.sort(sortingTable, entitysettings.Sort or function(a, b)
+			return a.Magnitude < b.Magnitude
+		end)
 
 		for _, v in sortingTable do
 			if entitysettings.Wallcheck then
@@ -253,31 +162,23 @@ end
 entitylib.EntityPosition = function(entitysettings)
 	if entitylib.isAlive then
 		local localPosition, sortingTable = entitysettings.Origin or entitylib.character.HumanoidRootPart.Position, {}
-		local range, customSort = entitysettings.Range, entitysettings.Sort or entitysettings.Priority
-		local screenSort = shared.AetherScreenSorts and shared.AetherScreenSorts[entitysettings.Sort]
-		local rangeSquared = range * range
 		for _, v in entitylib.List do
 			if not entitysettings.Players and v.Player then continue end
 			if not entitysettings.NPCs and v.NPC then continue end
 			if not v.Targetable then continue end
-			if screenSort then
-				local _, visible = gameCamera:WorldToViewportPoint(v[entitysettings.Part].Position)
-				if not visible then continue end
-			end
-			local delta = v[entitysettings.Part].Position - localPosition
-			local mag = delta:Dot(delta)
-			if mag > rangeSquared then continue end
+			local mag = (v[entitysettings.Part].Position - localPosition).Magnitude
+			if mag > entitysettings.Range then continue end
 			if entitylib.isVulnerable(v) then
 				table.insert(sortingTable, {
 					Entity = v,
-					Magnitude = v.Target and -1 or (customSort and math.sqrt(mag) or mag)
+					Magnitude = v.Target and -1 or mag
 				})
 			end
 		end
 
-		if #sortingTable > 1 then
-			table.sort(sortingTable, entitylib.getSort(entitysettings))
-		end
+		table.sort(sortingTable, entitysettings.Sort or function(a, b)
+			return a.Magnitude < b.Magnitude
+		end)
 
 		for _, v in sortingTable do
 			if entitysettings.Wallcheck then
@@ -296,23 +197,20 @@ entitylib.AllPosition = function(entitysettings)
 	local returned = {}
 	if entitylib.isAlive then
 		local localPosition, sortingTable = entitysettings.Origin or entitylib.character.HumanoidRootPart.Position, {}
-		local range, customSort = entitysettings.Range, entitysettings.Sort
-		local rangeSquared = range * range
 		for _, v in entitylib.List do
 			if not entitysettings.Players and v.Player then continue end
 			if not entitysettings.NPCs and v.NPC then continue end
 			if not v.Targetable then continue end
-			local delta = v[entitysettings.Part].Position - localPosition
-			local mag = delta:Dot(delta)
-			if mag > rangeSquared then continue end
+			local mag = (v[entitysettings.Part].Position - localPosition).Magnitude
+			if mag > entitysettings.Range then continue end
 			if entitylib.isVulnerable(v) then
-				table.insert(sortingTable, {Entity = v, Magnitude = v.Target and -1 or (customSort and math.sqrt(mag) or mag)})
+				table.insert(sortingTable, {Entity = v, Magnitude = v.Target and -1 or mag})
 			end
 		end
 
-		if #sortingTable > 1 then
-			table.sort(sortingTable, entitylib.getSort(entitysettings))
-		end
+		table.sort(sortingTable, entitysettings.Sort or function(a, b)
+			return a.Magnitude < b.Magnitude
+		end)
 
 		for _, v in sortingTable do
 			if entitysettings.Wallcheck then
@@ -364,9 +262,6 @@ entitylib.addEntity = function(char, plr, teamfunc)
 				entitylib.Events.LocalAdded:Fire(entity)
 			else
 				entity.Targetable = entitylib.targetCheck(entity)
-				table.insert(entity.Connections, hum.AnimationPlayed:Connect(function(track)
-					entitylib.Events.AnimationPlayed:Fire(plr, track)
-				end))
 
 				for _, v in entitylib.getUpdateConnections(entity) do
 					table.insert(entity.Connections, v:Connect(function()
@@ -376,10 +271,27 @@ entitylib.addEntity = function(char, plr, teamfunc)
 					end))
 				end
 
-			table.insert(entitylib.List, entity)
-			rosterVersion += 1
-			entitylib.Events.EntityAdded:Fire(entity)
+				table.insert(entitylib.List, entity)
+				entitylib.Events.EntityAdded:Fire(entity)
 			end
+			--[[table.insert(entity.Connections, char.ChildRemoved:Connect(function(part)
+				if (part == humrootpart or part == hum or part == head) then
+					local found = char:FindFirstChild(part.Name)
+					if found then
+						if part == humrootpart then
+							entity.HumanoidRootPart = found
+							entity.RootPart = found
+							humrootpart = found
+							return
+						elseif part == head then
+							entity.Head = found
+							head = found
+							return
+						end
+					end
+					entitylib.removeEntity(char, plr == lplr)
+				end
+			end))]]
 		end
 		entitylib.EntityThreads[char] = nil
 	end)
@@ -389,12 +301,12 @@ entitylib.removeEntity = function(char, localcheck)
 	if localcheck then
 		if entitylib.isAlive then
 			entitylib.isAlive = false
-			rosterVersion += 1
 			for _, v in entitylib.character.Connections do
 				v:Disconnect()
 			end
 			table.clear(entitylib.character.Connections)
 			entitylib.Events.LocalRemoved:Fire(entitylib.character)
+			--table.clear(entitylib.character)
 		end
 		return
 	end
@@ -412,7 +324,6 @@ entitylib.removeEntity = function(char, localcheck)
 			end
 			table.clear(entity.Connections)
 			table.remove(entitylib.List, ind)
-			rosterVersion += 1
 			entitylib.Events.EntityRemoved:Fire(entity)
 		end
 	end
@@ -476,7 +387,6 @@ entitylib.start = function()
 	end
 	table.insert(entitylib.Connections, workspace:GetPropertyChangedSignal('CurrentCamera'):Connect(function()
 		gameCamera = workspace.CurrentCamera or workspace:FindFirstChildWhichIsA('Camera')
-		rosterVersion += 1
 	end))
 	entitylib.Running = true
 end

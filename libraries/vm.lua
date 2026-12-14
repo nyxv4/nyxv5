@@ -1,3 +1,32 @@
+--[[
+	Fiu: https://github.com/rce-incorporated/Fiu
+
+	MIT License
+
+	Copyright (c) 2022-2024 TheGreatSageEqualToHeaven
+	Copyright (c) 2019-2024 Roblox Corporation
+	Copyright (c) 1994–2019 Lua.org, PUC-Rio.
+
+	Permission is hereby granted, free of charge, to any person obtaining a copy of
+	this software and associated documentation files (the "Software"), to deal in
+	the Software without restriction, including without limitation the rights to
+	use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+	of the Software, and to permit persons to whom the Software is furnished to do
+	so, subject to the following conditions:
+
+	The above copyright notice and this permission notice shall be included in all
+	copies or substantial portions of the Software.
+
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+	SOFTWARE.
+]]
+
+-- // Environment changes in the VM are not supposed to alter the behaviour of the VM so we localise globals beforehand
 local type = type
 local pcall = pcall
 local error = error
@@ -38,6 +67,25 @@ local ttisnumber = function(v) return type(v) == "number" end
 local ttisstring = function(v) return type(v) == "string" end
 local ttisboolean = function(v) return type(v) == "boolean" end
 local ttisfunction = function(v) return type(v) == "function" end
+
+-- // opList contains information about the instruction, each instruction is defined in this format:
+-- // {OP_NAME, OP_MODE, K_MODE, HAS_AUX}
+-- // OP_MODE specifies what type of registers the instruction uses if any
+--		0 = NONE
+--		1 = A
+--		2 = AB
+--		3 = ABC
+--		4 = AD
+--		5 = AE
+-- // K_MODE specifies if the instruction has a register that holds a constant table index, which will be directly converted to the constant in the 2nd pass
+--		0 = NONE
+--		1 = AUX
+--		2 = C
+--		3 = D
+--		4 = AUX import
+--		5 = AUX boolean low 1 bit
+--		6 = AUX number low 24 bits
+-- // HAS_AUX boolean specifies whether the instruction is followed up with an AUX word, which may be used to execute the instruction.
 
 local opList = {
 	{ "NOP", 0, 0, false },
@@ -266,20 +314,20 @@ local function luau_deserialize(bytecode, luau_settings)
 
 		table_insert(codeList, inst)
 
-		if opmode == 1 then
+		if opmode == 1 then --[[ A ]]
 			inst.A = bit32_band(bit32_rshift(value, 8), 0xFF)
-		elseif opmode == 2 then
+		elseif opmode == 2 then --[[ AB ]]
 			inst.A = bit32_band(bit32_rshift(value, 8), 0xFF)
 			inst.B = bit32_band(bit32_rshift(value, 16), 0xFF)
-		elseif opmode == 3 then
+		elseif opmode == 3 then --[[ ABC ]]
 			inst.A = bit32_band(bit32_rshift(value, 8), 0xFF)
 			inst.B = bit32_band(bit32_rshift(value, 16), 0xFF)
 			inst.C = bit32_band(bit32_rshift(value, 24), 0xFF)
-		elseif opmode == 4 then
+		elseif opmode == 4 then --[[ AD ]]
 			inst.A = bit32_band(bit32_rshift(value, 8), 0xFF)
 			local temp = bit32_band(bit32_rshift(value, 16), 0xFFFF)
 			inst.D = if temp < 0x8000 then temp else temp - 0x10000
-		elseif opmode == 5 then
+		elseif opmode == 5 then --[[ AE ]]
 			local temp = bit32_band(bit32_rshift(value, 8), 0xFFFFFF)
 			inst.E = if temp < 0x800000 then temp else temp - 0x1000000
 		end
@@ -297,13 +345,13 @@ local function luau_deserialize(bytecode, luau_settings)
 	local function checkkmode(inst, k)
 		local kmode = inst.kmode
 
-		if kmode == 1 then
+		if kmode == 1 then --// AUX
 			inst.K = k[inst.aux +  1]
-		elseif kmode == 2 then
+		elseif kmode == 2 then --// C
 			inst.K = k[inst.C + 1]
-		elseif kmode == 3 then
+		elseif kmode == 3 then--// D
 			inst.K = k[inst.D + 1]
-		elseif kmode == 4 then
+		elseif kmode == 4 then --// AUX import
 			local extend = inst.aux
 			local count = bit32_rshift(extend, 30)
 			local id0 = bit32_band(bit32_rshift(extend, 20), 0x3FF)
@@ -327,15 +375,15 @@ local function luau_deserialize(bytecode, luau_settings)
 					count, inst.K0, inst.K1, inst.K2
 				)
 			end
-		elseif kmode == 5 then
+		elseif kmode == 5 then --// AUX boolean low 1 bit
 			inst.K = bit32_extract(inst.aux, 0, 1) == 1
 			inst.KN = bit32_extract(inst.aux, 31, 1) == 1
-		elseif kmode == 6 then
+		elseif kmode == 6 then --// AUX number low 24 bits
 			inst.K = k[bit32_extract(inst.aux, 0, 24) + 1]
 			inst.KN = bit32_extract(inst.aux, 31, 1) == 1
-		elseif kmode == 7 then
+		elseif kmode == 7 then --// B
 			inst.K = k[inst.B + 1]
-		elseif kmode == 8 then
+		elseif kmode == 8 then --// AUX number low 16 bits
 			inst.K = bit32_band(inst.aux, 0xf)
 		end
 	end
@@ -347,7 +395,7 @@ local function luau_deserialize(bytecode, luau_settings)
 		local isvararg = readByte() ~= 0
 
 		if luauVersion >= 4 then
-			readByte()
+			readByte() --// flags
 			local typesize = readVarInt();
 			cursor = cursor + typesize;
 		end
@@ -377,26 +425,26 @@ local function luau_deserialize(bytecode, luau_settings)
 			local kt = readByte()
 			local k
 
-			if kt == 0 then
+			if kt == 0 then --// Nil
 				k = nil
-			elseif kt == 1 then
+			elseif kt == 1 then --// Bool
 				k = readByte() ~= 0
-			elseif kt == 2 then
+			elseif kt == 2 then --// Number
 				k = readDouble()
-			elseif kt == 3 then
+			elseif kt == 3 then --// String
 				k = stringList[readVarInt()]
-			elseif kt == 4 then
+			elseif kt == 4 then --// Import
 				k = readWord()
-			elseif kt == 5 then
+			elseif kt == 5 then --// Table
 				local dataLength = readVarInt()
 				k = table_create(dataLength)
 
 				for i = 1, dataLength do
 					k[i] = readVarInt()
 				end
-			elseif kt == 6 then
+			elseif kt == 6 then --// Closure
 				k = readVarInt()
-			elseif kt == 7 then
+			elseif kt == 7 then --// Vector
 				local x,y,z,w = readFloat(), readFloat(), readFloat(), readFloat()
 
 				if luau_settings.vectorSize == 4 then
@@ -409,6 +457,7 @@ local function luau_deserialize(bytecode, luau_settings)
 			klist[i] = k
 		end
 
+		-- // 2nd pass to replace constant references in the instruction
 		for i = 1, sizecode do
 			checkkmode(codelist[i], klist)
 		end
@@ -431,6 +480,7 @@ local function luau_deserialize(bytecode, luau_settings)
 			debugname = "(??)"
 		end
 
+		-- // lineinfo
 		local lineinfoenabled = readByte() ~= 0
 		local instructionlineinfo = nil
 
@@ -457,10 +507,12 @@ local function luau_deserialize(bytecode, luau_settings)
 			instructionlineinfo = table_create(sizecode)
 
 			for i = 1, sizecode do
+				--// p->abslineinfo[pc >> p->linegaplog2] + p->lineinfo[pc];
 				table_insert(instructionlineinfo, abslineinfo[bit32_rshift(i - 1, linegaplog2) + 1] + lineinfo[i])
 			end
 		end
 
+		-- // debuginfo
 		if readByte() ~= 0 then
 			local sizel = readVarInt()
 			for i = 1, sizel do
@@ -500,6 +552,7 @@ local function luau_deserialize(bytecode, luau_settings)
 		}
 	end
 
+	-- userdataRemapping (not used in VM, left unused)
 	if typesVersion == 3 then
 		local index = readByte()
 
@@ -519,7 +572,7 @@ local function luau_deserialize(bytecode, luau_settings)
 
 	local mainProto = protoList[readVarInt() + 1]
 
-	cursor += 40
+	cursor += 40 -- lol
 	assert(cursor == buffer_len(stream), "deserializer cursor position mismatch")
 
 	mainProto.debugname = "(main)"
@@ -566,6 +619,7 @@ local function luau_load(module, env, luau_settings)
 			if luau_settings.errorHandling then
 				debugging, stack, protos, code, varargs = ...
 			else
+				--// Copied from error handling wrapper
 				local passed = table_pack(...)
 				stack = table_create(proto.maxstacksize)
 				varargs = {
@@ -608,51 +662,52 @@ local function luau_load(module, env, luau_settings)
 					stepHook(stack, debugging, proto, module, upvals)
 				end
 
-				if op == 0 then
-				elseif op == 1 then
+				if op == 0 then --[[ NOP ]]
+					--// Do nothing
+				elseif op == 1 then --[[ BREAK ]]
 					if breakHook then
 						breakHook(stack, debugging, proto, module, upvals)
 					else
 						error("Breakpoint encountered without a break hook")
 					end
-				elseif op == 2 then
+				elseif op == 2 then --[[ LOADNIL ]]
 					stack[inst.A] = nil
-				elseif op == 3 then
+				elseif op == 3 then --[[ LOADB ]]
 					stack[inst.A] = inst.B == 1
 					pc += inst.C
-				elseif op == 4 then
+				elseif op == 4 then --[[ LOADN ]]
 					stack[inst.A] = inst.D
-				elseif op == 5 then
+				elseif op == 5 then --[[ LOADK ]]
 					stack[inst.A] = inst.K
-				elseif op == 6 then
+				elseif op == 6 then --[[ MOVE ]]
 					stack[inst.A] = stack[inst.B]
-				elseif op == 7 then
+				elseif op == 7 then --[[ GETGLOBAL ]]
 					local kv = inst.K
 
 					stack[inst.A] = extensions[kv] or env[kv]
 
-					pc += 1
-				elseif op == 8 then
+					pc += 1 --// adjust for aux
+				elseif op == 8 then --[[ SETGLOBAL ]]
 					local kv = inst.K
 					env[kv] = stack[inst.A]
 
-					pc += 1
-				elseif op == 9 then
+					pc += 1 --// adjust for aux
+				elseif op == 9 then --[[ GETUPVAL ]]
 					local uv = upvals[inst.B + 1]
 					stack[inst.A] = uv.store[uv.index]
-				elseif op == 10 then
+				elseif op == 10 then --[[ SETUPVAL ]]
 					local uv = upvals[inst.B + 1]
 					uv.store[uv.index] = stack[inst.A]
-				elseif op == 11 then
+				elseif op == 11 then --[[ CLOSEUPVALS ]]
 					for i, uv in open_upvalues do
 						if uv.index >= inst.A then
 							uv.value = uv.store[uv.index]
 							uv.store = uv
-							uv.index = "value"
+							uv.index = "value" --// self reference
 							open_upvalues[i] = nil
 						end
 					end
-				elseif op == 12 then
+				elseif op == 12 then --[[ GETIMPORT ]]
 					local count = inst.KC
 					local k0 = inst.K0
 					local import = extensions[k0] or env[k0]
@@ -665,26 +720,26 @@ local function luau_load(module, env, luau_settings)
 						stack[inst.A] = import[inst.K1][inst.K2]
 					end
 
-					pc += 1
-				elseif op == 13 then
+					pc += 1 --// adjust for aux
+				elseif op == 13 then --[[ GETTABLE ]]
 					stack[inst.A] = stack[inst.B][stack[inst.C]]
-				elseif op == 14 then
+				elseif op == 14 then --[[ SETTABLE ]]
 					stack[inst.B][stack[inst.C]] = stack[inst.A]
-				elseif op == 15 then
+				elseif op == 15 then --[[ GETTABLEKS ]]
 					local index = inst.K
 					stack[inst.A] = stack[inst.B][index]
 
-					pc += 1
-				elseif op == 16 then
+					pc += 1 --// adjust for aux
+				elseif op == 16 then --[[ SETTABLEKS ]]
 					local index = inst.K
 					stack[inst.B][index] = stack[inst.A]
 
-					pc += 1
-				elseif op == 17 then
+					pc += 1 --// adjust for aux
+				elseif op == 17 then --[[ GETTABLEN ]]
 					stack[inst.A] = stack[inst.B][inst.C + 1]
-				elseif op == 18 then
+				elseif op == 18 then --[[ SETTABLEN ]]
 					stack[inst.B][inst.C + 1] = stack[inst.A]
-				elseif op == 19 then
+				elseif op == 19 then --[[ NEWCLOSURE ]]
 					local newPrototype = protolist[protos[inst.D + 1]]
 
 					local nups = newPrototype.nups
@@ -698,15 +753,15 @@ local function luau_load(module, env, luau_settings)
 
 						local type = pseudo.A
 
-						if type == 0 then
+						if type == 0 then --// value
 							local upvalue = {
 								value = stack[pseudo.B],
-								index = "value",
+								index = "value",--// self reference
 							}
 							upvalue.store = upvalue
 
 							upvalues[i] = upvalue
-						elseif type == 1 then
+						elseif type == 1 then --// reference
 							local index = pseudo.B
 							local prev = open_upvalues[index]
 
@@ -719,11 +774,11 @@ local function luau_load(module, env, luau_settings)
 							end
 
 							upvalues[i] = prev
-						elseif type == 2 then
+						elseif type == 2 then --// upvalue
 							upvalues[i] = upvals[pseudo.B + 1]
 						end
 					end
-				elseif op == 20 then
+				elseif op == 20 then --[[ NAMECALL ]]
 					local A = inst.A
 					local B = inst.B
 
@@ -733,10 +788,11 @@ local function luau_load(module, env, luau_settings)
 
 					stack[A + 1] = sb
 
-					pc += 1
+					pc += 1 --// adjust for aux
 
 					local useFallback = true
 
+					--// Special handling for native namecall behaviour
 					local useNativeHandler = luau_settings.useNativeNamecall
 
 					if useNativeHandler then
@@ -745,6 +801,7 @@ local function luau_load(module, env, luau_settings)
 						local callInst = code[pc]
 						local callOp = callInst.opcode
 
+						--// Copied from the CALL handler under
 						local callA, callB, callC = callInst.A, callInst.B, callInst.C
 
 						if stepHook then
@@ -763,7 +820,7 @@ local function luau_load(module, env, luau_settings)
 						if ret_list[1] == true then
 							useFallback = false
 
-							pc += 1
+							pc += 1 --// Skip next CALL instruction
 
 							inst = callInst
 							op = callOp
@@ -787,7 +844,7 @@ local function luau_load(module, env, luau_settings)
 					if useFallback then
 						stack[A] = sb[kv]
 					end
-				elseif op == 21 then
+				elseif op == 21 then --[[ CALL ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
@@ -809,7 +866,7 @@ local function luau_load(module, env, luau_settings)
 					end
 
 					table_move(ret_list, 1, ret_num, A, stack)
-				elseif op == 22 then
+				elseif op == 22 then --[[ RETURN ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
@@ -826,134 +883,134 @@ local function luau_load(module, env, luau_settings)
 					end
 
 					return table_unpack(stack, A, A + nresults - 1)
-				elseif op == 23 then
+				elseif op == 23 then --[[ JUMP ]]
 					pc += inst.D
-				elseif op == 24 then
+				elseif op == 24 then --[[ JUMPBACK ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
 
 					pc += inst.D
-				elseif op == 25 then
+				elseif op == 25 then --[[ JUMPIF ]]
 					if stack[inst.A] then
 						pc += inst.D
 					end
-				elseif op == 26 then
+				elseif op == 26 then --[[ JUMPIFNOT ]]
 					if not stack[inst.A] then
 						pc += inst.D
 					end
-				elseif op == 27 then
+				elseif op == 27 then --[[ JUMPIFEQ ]]
 					if stack[inst.A] == stack[inst.aux] then
 						pc += inst.D
 					else
 						pc += 1
 					end
-				elseif op == 28 then
+				elseif op == 28 then --[[ JUMPIFLE ]]
 					if stack[inst.A] <= stack[inst.aux] then
 						pc += inst.D
 					else
 						pc += 1
 					end
-				elseif op == 29 then
+				elseif op == 29 then --[[ JUMPIFLT ]]
 					if stack[inst.A] < stack[inst.aux] then
 						pc += inst.D
 					else
 						pc += 1
 					end
-				elseif op == 30 then
+				elseif op == 30 then --[[ JUMPIFNOTEQ ]]
 					if stack[inst.A] == stack[inst.aux] then
 						pc += 1
 					else
 						pc += inst.D
 					end
-				elseif op == 31 then
+				elseif op == 31 then --[[ JUMPIFNOTLE ]]
 					if stack[inst.A] <= stack[inst.aux] then
 						pc += 1
 					else
 						pc += inst.D
 					end
-				elseif op == 32 then
+				elseif op == 32 then --[[ JUMPIFNOTLT ]]
 					if stack[inst.A] < stack[inst.aux] then
 						pc += 1
 					else
 						pc += inst.D
 					end
-				elseif op == 33 then
+				elseif op == 33 then --[[ ADD ]]
 					stack[inst.A] = stack[inst.B] + stack[inst.C]
-				elseif op == 34 then
+				elseif op == 34 then --[[ SUB ]]
 					stack[inst.A] = stack[inst.B] - stack[inst.C]
-				elseif op == 35 then
+				elseif op == 35 then --[[ MUL ]]
 					stack[inst.A] = stack[inst.B] * stack[inst.C]
-				elseif op == 36 then
+				elseif op == 36 then --[[ DIV ]]
 					stack[inst.A] = stack[inst.B] / stack[inst.C]
-				elseif op == 37 then
+				elseif op == 37 then --[[ MOD ]]
 					stack[inst.A] = stack[inst.B] % stack[inst.C]
-				elseif op == 38 then
+				elseif op == 38 then --[[ POW ]]
 					stack[inst.A] = stack[inst.B] ^ stack[inst.C]
-				elseif op == 39 then
+				elseif op == 39 then --[[ ADDK ]]
 					stack[inst.A] = stack[inst.B] + inst.K
-				elseif op == 40 then
+				elseif op == 40 then --[[ SUBK ]]
 					stack[inst.A] = stack[inst.B] - inst.K
-				elseif op == 41 then
+				elseif op == 41 then --[[ MULK ]]
 					stack[inst.A] = stack[inst.B] * inst.K
-				elseif op == 42 then
+				elseif op == 42 then --[[ DIVK ]]
 					stack[inst.A] = stack[inst.B] / inst.K
-				elseif op == 43 then
+				elseif op == 43 then --[[ MODK ]]
 					stack[inst.A] = stack[inst.B] % inst.K
-				elseif op == 44 then
+				elseif op == 44 then --[[ POWK ]]
 					stack[inst.A] = stack[inst.B] ^ inst.K
-				elseif op == 45 then
+				elseif op == 45 then --[[ AND ]]
 					local value = stack[inst.B]
 					if (not not value) == false then
 						stack[inst.A] = value
 					else
 						stack[inst.A] = stack[inst.C] or false
 					end
-				elseif op == 46 then
+				elseif op == 46 then --[[ OR ]]
 					local value = stack[inst.B]
 					if (not not value) == true then
 						stack[inst.A] = value
 					else
 						stack[inst.A] = stack[inst.C] or false
 					end
-				elseif op == 47 then
+				elseif op == 47 then --[[ ANDK ]]
 					local value = stack[inst.B]
 					if (not not value) == false then
 						stack[inst.A] = value
 					else
 						stack[inst.A] = inst.K or false
 					end
-				elseif op == 48 then
+				elseif op == 48 then --[[ ORK ]]
 					local value = stack[inst.B]
 					if (not not value) == true then
 						stack[inst.A] = value
 					else
 						stack[inst.A] = inst.K or false
 					end
-				elseif op == 49 then
+				elseif op == 49 then --[[ CONCAT ]]
 					local s = ""
 					for i = inst.B, inst.C do
 						s ..= stack[i]
 					end
 					stack[inst.A] = s
-				elseif op == 50 then
+				elseif op == 50 then --[[ NOT ]]
 					stack[inst.A] = not stack[inst.B]
-				elseif op == 51 then
+				elseif op == 51 then --[[ MINUS ]]
 					stack[inst.A] = -stack[inst.B]
-				elseif op == 52 then
+				elseif op == 52 then --[[ LENGTH ]]
 					stack[inst.A] = #stack[inst.B]
-				elseif op == 53 then
+				elseif op == 53 then --[[ NEWTABLE ]]
 					stack[inst.A] = table_create(inst.aux)
 
-					pc += 1
-				elseif op == 54 then
+					pc += 1 --// adjust for aux
+				elseif op == 54 then --[[ DUPTABLE ]]
 					local template = inst.K
 					local serialized = {}
 					for _, id in template do
 						serialized[constants[id + 1]] = nil
 					end
 					stack[inst.A] = serialized
-				elseif op == 55 then
+				elseif op == 55 then --[[ SETLIST ]]
 					local A = inst.A
 					local B = inst.B
 					local c = inst.C - 1
@@ -964,8 +1021,8 @@ local function luau_load(module, env, luau_settings)
 
 					table_move(stack, B, B + c - 1, inst.aux, stack[A])
 
-					pc += 1
-				elseif op == 56 then
+					pc += 1 --// adjust for aux
+				elseif op == 56 then --[[ FORNPREP ]]
 					local A = inst.A
 
 					local limit = stack[A]
@@ -1013,7 +1070,7 @@ local function luau_load(module, env, luau_settings)
 							pc += inst.D
 						end
 					end
-				elseif op == 57 then
+				elseif op == 57 then --[[ FORNLOOP ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
@@ -1034,7 +1091,7 @@ local function luau_load(module, env, luau_settings)
 							pc += inst.D
 						end
 					end
-				elseif op == 58 then
+				elseif op == 58 then --[[ FORGLOOP ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
@@ -1071,19 +1128,19 @@ local function luau_load(module, env, luau_settings)
 							pc += inst.D
 						end
 					end
-				elseif op == 59 then
+				elseif op == 59 then --[[ FORGPREP_INEXT ]]
 					if not ttisfunction(stack[inst.A]) then
-						error(string_format("attempt to iterate over a %s value", type(stack[inst.A])))
+						error(string_format("attempt to iterate over a %s value", type(stack[inst.A]))) -- FORGPREP_INEXT encountered non-function value
 					end
 
 					pc += inst.D
-				elseif op == 61 then
+				elseif op == 61 then --[[ FORGPREP_NEXT ]]
 					if not ttisfunction(stack[inst.A]) then
-						error(string_format("attempt to iterate over a %s value", type(stack[inst.A])))
+						error(string_format("attempt to iterate over a %s value", type(stack[inst.A]))) -- FORGPREP_NEXT encountered non-function value
 					end
 
 					pc += inst.D
-				elseif op == 63 then
+				elseif op == 63 then --[[ GETVARARGS ]]
 					local A = inst.A
 					local b = inst.B - 1
 
@@ -1093,8 +1150,8 @@ local function luau_load(module, env, luau_settings)
 					end
 
 					table_move(varargs.list, 1, b, A, stack)
-				elseif op == 64 then
-					local newPrototype = protolist[inst.K + 1]
+				elseif op == 64 then --[[ DUPCLOSURE ]]
+					local newPrototype = protolist[inst.K + 1] --// correct behavior would be to reuse the prototype if possible but it would not be useful here
 
 					local nups = newPrototype.nups
 					local upvalues = table_create(nups)
@@ -1105,44 +1162,51 @@ local function luau_load(module, env, luau_settings)
 						pc += 1
 
 						local type = pseudo.A
-						if type == 0 then
+						if type == 0 then --// value
 							local upvalue = {
 								value = stack[pseudo.B],
-								index = "value",
+								index = "value",--// self reference
 							}
 							upvalue.store = upvalue
 
 							upvalues[i] = upvalue
 
-						elseif type == 2 then
+							--// references dont get handled by DUPCLOSURE
+						elseif type == 2 then --// upvalue
 							upvalues[i] = upvals[pseudo.B + 1]
 						end
 					end
-				elseif op == 65 then
-				elseif op == 66 then
+				elseif op == 65 then --[[ PREPVARARGS ]]
+					--[[ Handled by wrapper ]]
+				elseif op == 66 then --[[ LOADKX ]]
 					local kv = inst.K
 					stack[inst.A] = kv
 
-					pc += 1
-				elseif op == 67 then
+					pc += 1 --// adjust for aux
+				elseif op == 67 then --[[ JUMPX ]]
 					if interruptHook then
 						interruptHook(stack, debugging, proto, module, upvals)
 					end
 
 					pc += inst.E
-				elseif op == 68 then
-				elseif op == 70 then
+				elseif op == 68 then --[[ FASTCALL ]]
+					--[[ Skipped ]]
+				elseif op == 70 then --[[ CAPTURE ]]
+					--[[ Handled by CLOSURE ]]
 					error("encountered unhandled CAPTURE")
-				elseif op == 71 then
+				elseif op == 71 then --[[ SUBRK ]]
 					stack[inst.A] = inst.K - stack[inst.C]
-				elseif op == 72 then
+				elseif op == 72 then --[[ DIVRK ]]
 					stack[inst.A] = inst.K / stack[inst.C]
-				elseif op == 73 then
-				elseif op == 74 then
-					pc += 1
-				elseif op == 75 then
-					pc += 1
-				elseif op == 76 then
+				elseif op == 73 then --[[ FASTCALL1 ]]
+					--[[ Skipped ]]
+				elseif op == 74 then --[[ FASTCALL2 ]]
+					--[[ Skipped ]]
+					pc += 1 --// adjust for aux
+				elseif op == 75 then --[[ FASTCALL2K ]]
+					--[[ Skipped ]]
+					pc += 1 --// adjust for aux
+				elseif op == 76 then --[[ FORGPREP ]]
 					local iterator = stack[inst.A]
 
 					if luau_settings.generalizedIteration and not ttisfunction(iterator) then
@@ -1161,7 +1225,7 @@ local function luau_load(module, env, luau_settings)
 					end
 
 					pc += inst.D
-				elseif op == 77 then
+				elseif op == 77 then --[[ JUMPXEQKNIL ]]
 					local kn = inst.KN
 
 					if (stack[inst.A] == nil) ~= kn then
@@ -1169,7 +1233,7 @@ local function luau_load(module, env, luau_settings)
 					else
 						pc += 1
 					end
-				elseif op == 78 then
+				elseif op == 78 then --[[ JUMPXEQKB ]]
 					local kv = inst.K
 					local kn = inst.KN
 					local ra = stack[inst.A]
@@ -1179,7 +1243,7 @@ local function luau_load(module, env, luau_settings)
 					else
 						pc += 1
 					end
-				elseif op == 79 then
+				elseif op == 79 then --[[ JUMPXEQKN ]]
 					local kv = inst.K
 					local kn = inst.KN
 					local ra = stack[inst.A]
@@ -1189,7 +1253,7 @@ local function luau_load(module, env, luau_settings)
 					else
 						pc += 1
 					end
-				elseif op == 80 then
+				elseif op == 80 then --[[ JUMPXEQKS ]]
 					local kv = inst.K
 					local kn = inst.KN
 					local ra = stack[inst.A]
@@ -1199,9 +1263,9 @@ local function luau_load(module, env, luau_settings)
 					else
 						pc += 1
 					end
-				elseif op == 81 then
+				elseif op == 81 then --[[ IDIV ]]
 					stack[inst.A] = stack[inst.B] // stack[inst.C]
-				elseif op == 82 then
+				elseif op == 82 then --[[ IDIVK ]]
 					stack[inst.A] = stack[inst.B] // inst.K
 				else
 					error("Unsupported Opcode: " .. inst.opname .. " op: " .. op)
@@ -1211,7 +1275,7 @@ local function luau_load(module, env, luau_settings)
 			for i, uv in open_upvalues do
 				uv.value = uv.store[uv.index]
 				uv.store = uv
-				uv.index = "value"
+				uv.index = "value" --// self reference
 				open_upvalues[i] = nil
 			end
 
