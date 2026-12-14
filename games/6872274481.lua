@@ -2130,7 +2130,14 @@ run(function()
 	local anims, AnimDelay, AnimTween, armC0 = vape.Libraries.auraanims, tick()
 	local AttackRemote = {FireServer = function() end}
 	task.spawn(function()
-		AttackRemote = bedwars.Client:Get(remotes.AttackEntity).instance
+		local suc, res = pcall(function()
+			return bedwars.Client:Get(remotes.AttackEntity).instance
+		end)
+		if suc and res then
+			AttackRemote = res
+		else
+			notif('Vape', 'Failed to grab attack remote - killaura will not deal damage', 10, 'alert')
+		end
 	end)
 
 	local function getAttackData()
